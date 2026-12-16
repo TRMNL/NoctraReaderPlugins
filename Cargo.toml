@@ -1,11 +1,8 @@
 # Noctra source plugins. Every directory under plugins/ is a plugin crate that
 # compiles to wasm32-unknown-unknown; new ones are picked up automatically.
 #
-# The plugin SDK lives in the app repository, which must be checked out next
-# to this one:
-#
-#     <folder>/noctra           the app (github.com/<owner>/noctra)
-#     <folder>/noctra-plugins   this repository
+# The plugin SDK comes from the app repository, github.com/TRMNL/NoctraReader.
+# Cargo.lock pins the exact commit; `cargo update` moves to the latest SDK.
 #
 # Build, validate and package every plugin with:  cargo xtask plugins
 [workspace]
@@ -19,7 +16,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-noctra-plugin-sdk = { path = "../noctra/crates/plugin-sdk" }
+noctra-plugin-sdk = { git = "https://github.com/TRMNL/NoctraReader", branch = "main" }
 
 [profile.release]
 opt-level = "z"

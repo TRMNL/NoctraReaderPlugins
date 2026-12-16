@@ -1,7 +1,6 @@
 # Writing a source plugin
 
-Run the commands on this page from the root of `noctra-plugins`, with the app repository
-checked out next to it (see the README).
+Run the commands on this page from the root of this repository.
 
 A plugin is a small Rust crate compiled to `wasm32-unknown-unknown`. It implements the
 `Source` trait from `noctra-plugin-sdk`. The app runs it in a sandbox, where it can only

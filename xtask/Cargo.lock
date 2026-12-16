@@ -1150,6 +1150,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 [[package]]
 name = "noctra-core"
 version = "0.1.0"
+source = "git+https://github.com/TRMNL/NoctraReader?branch=main#6ba1c932b7de00893a411dbc56547c943f02e6d0"
 dependencies = [
  "android_logger",
  "getrandom 0.3.4",
@@ -1175,6 +1176,7 @@ dependencies = [
 [[package]]
 name = "noctra-imgproc"
 version = "0.1.0"
+source = "git+https://github.com/TRMNL/NoctraReader?branch=main#6ba1c932b7de00893a411dbc56547c943f02e6d0"
 dependencies = [
  "cc",
 ]
@@ -1182,6 +1184,7 @@ dependencies = [
 [[package]]
 name = "noctra-plugin-api"
 version = "0.1.0"
+source = "git+https://github.com/TRMNL/NoctraReader?branch=main#6ba1c932b7de00893a411dbc56547c943f02e6d0"
 dependencies = [
  "serde",
 ]
