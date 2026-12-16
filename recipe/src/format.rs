@@ -87,6 +87,13 @@ pub struct ChapterRules {
     /// Set when the site lists chapter 1 first.
     #[serde(default)]
     pub oldest_first: bool,
+    /// Where the list is, when it is not on the series page: `{url}` is the
+    /// series page's address (ending in "/"), `{1}`, `{2}`… the parts of its path.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Fetch `url` with POST, as WordPress "Madara" sites need.
+    #[serde(default)]
+    pub post: bool,
 }
 
 /// The chapter page.
@@ -94,7 +101,13 @@ pub struct ChapterRules {
 #[serde(deny_unknown_fields)]
 pub struct PageRules {
     /// Every page image, in reading order.
-    pub image: String,
+    #[serde(default)]
+    pub image: Option<String>,
+    /// For sites that list the images in a script: text just before the
+    /// list, e.g. `var images = [`. Every quoted address after it, up to the
+    /// closing `]`, is a page.
+    #[serde(default)]
+    pub script: Option<String>,
 }
 
 /// A rule value: a CSS selector, optionally followed by `@attribute`.
@@ -173,7 +186,7 @@ impl Recipe {
             ("chapters.link", self.chapters.link.as_ref()),
             ("chapters.title", self.chapters.title.as_ref()),
             ("chapters.date", self.chapters.date.as_ref()),
-            ("pages.image", Some(&self.pages.image)),
+            ("pages.image", self.pages.image.as_ref()),
         ];
         for (name, rule) in rules {
             let Some(rule) = rule else { continue };
@@ -185,9 +198,13 @@ impl Recipe {
                 Selector::parse(css).map_err(|e| format!("{name}: \"{css}\" is not a valid CSS selector ({e})"))?;
             }
         }
-        for (name, rule) in
-            [("list.item", &self.list.item), ("chapters.item", &self.chapters.item), ("pages.image", &self.pages.image)]
-        {
+        if self.pages.image.is_none() && self.pages.script.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            return Err("pages needs \"image\" (or \"script\")".into());
+        }
+        if self.chapters.post && self.chapters.url.is_none() {
+            return Err("chapters.post needs chapters.url".into());
+        }
+        for (name, rule) in [("list.item", &self.list.item), ("chapters.item", &self.chapters.item)] {
             if Pick::new(rule).css.is_none() {
                 return Err(format!("{name} needs a CSS selector"));
             }

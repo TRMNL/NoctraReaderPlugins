@@ -1,0 +1,36 @@
+{
+  "id": "mangakatana",
+  "name": "MangaKatana",
+  "version": "1.0.0",
+  "description": "MangaKatana: a big manga library, updated daily.",
+  "lang": "en",
+  "base_url": "https://mangakatana.com",
+
+  "popular": "/manga/page/{page}?order=numc",
+  "latest": "/latest/page/{page}",
+  "search": "/page/{page}?search={query}&search_by=book_name",
+
+  "list": {
+    "item": "#book_list div.item",
+    "link": "h3.title a",
+    "title": "h3.title a",
+    "cover": "img",
+    "next_page": "a.next.page-numbers"
+  },
+  "details": {
+    "title": "h1.heading",
+    "cover": "div.cover img",
+    "description": "div.summary p",
+    "authors": "a.author",
+    "genres": "div.genres a",
+    "status": "div.status"
+  },
+  "chapters": {
+    "item": "div.chapters tr",
+    "link": "div.chapter a",
+    "date": "div.update_time"
+  },
+  "pages": {
+    "script": "var thzq="
+  }
+}

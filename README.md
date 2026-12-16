@@ -15,6 +15,9 @@ There are two ways to add a site:
 |---|---|---|---|
 | `asurascans` | asurascans.com | English | Rust |
 | `mangapill` | mangapill.com | English | Recipe |
+| `kingofshojo` | kingofshojo.com | English | Recipe (MangaThemesia) |
+| `mangaread` | mangaread.org | English | Recipe (Madara) |
+| `mangakatana` | mangakatana.com | English | Recipe |
 
 ## Layout
 

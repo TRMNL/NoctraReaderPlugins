@@ -1,0 +1,37 @@
+{
+  "id": "kingofshojo",
+  "name": "King of Shojo",
+  "version": "1.0.0",
+  "description": "King of Shojo: shojo manhwa and romance fantasy.",
+  "lang": "en",
+  "base_url": "https://kingofshojo.com",
+
+  "popular": "/manga/?page={page}&order=popular",
+  "latest": "/manga/?page={page}&order=update",
+  "search": "/page/{page}/?s={query}",
+
+  "list": {
+    "item": "div.listupd div.bs",
+    "link": "a",
+    "title": "div.tt",
+    "cover": "img",
+    "next_page": "a.next.page-numbers, a.r, div.hpage a.r"
+  },
+  "details": {
+    "title": "h1.entry-title",
+    "cover": "div.thumb img",
+    "description": "div.entry-content[itemprop=description]",
+    "genres": "div.mgen a, div.seriestugenre a",
+    "status": "div.imptdt i, table.infotable td"
+  },
+  "chapters": {
+    "item": "#chapterlist li",
+    "link": "a",
+    "title": "span.chapternum",
+    "date": "span.chapterdate"
+  },
+  "pages": {
+    "script": "\"images\":",
+    "image": "#readerarea img"
+  }
+}
