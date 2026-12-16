@@ -1,0 +1,65 @@
+# Tests every plugin, then (on main) publishes the plugin repository to the
+# `repo` branch. Noctra installs plugins from:
+#   https://raw.githubusercontent.com/<owner>/noctra-plugins/repo/index.json
+#
+# The plugin SDK comes from the app repository, checked out next to this one.
+# If the app repository is private, create a read-only token for it and save
+# it as the APP_REPO_TOKEN secret.
+name: Plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # rebuild after an SDK change in the app repository
+
+env:
+  APP_REPO: ${{ github.repository_owner }}/noctra
+
+concurrency:
+  group: plugins-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: noctra-plugins
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: noctra-plugins
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.APP_REPO }}
+          path: noctra
+          token: ${{ secrets.APP_REPO_TOKEN || github.token }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            noctra-plugins
+            noctra-plugins/xtask
+
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: Build and validate the repository
+        run: cargo xtask plugins
+
+      - name: Publish to the repo branch
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        working-directory: noctra-plugins/dist/repo
+        run: |
+          git init -q -b repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish plugins from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" repo
