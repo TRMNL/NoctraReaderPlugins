@@ -1,5 +1,8 @@
 # Writing a source plugin
 
+> Most sites don't need code: a recipe ([RECIPES.md](RECIPES.md)) is one JSON
+> file. Write a Rust plugin when a recipe can't describe the site.
+
 Run the commands on this page from the root of this repository.
 
 A plugin is a small Rust crate compiled to `wasm32-unknown-unknown`. It implements the

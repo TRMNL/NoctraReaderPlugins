@@ -1,9 +1,12 @@
 //! Plugin repository tasks. Run from the repository root:
 //!
 //! ```text
-//! cargo xtask plugins                 build every plugin, validate it, write dist/repo/
-//! cargo xtask smoke <plugin> [query]  run a built plugin against the live site
+//! cargo xtask plugins                 build every plugin and recipe, validate, write dist/repo/
+//! cargo xtask smoke <plugin> [query]  run a built plugin (or sources/<id>.json) against the live site
 //! ```
+//!
+//! A plugin is either a Rust crate in plugins/<id>/ or a recipe in
+//! sources/<id>.json, which is built by compiling the recipe/ engine with it.
 
 use noctra_core::net::{DiskCache, Http};
 use noctra_core::plugins::{LoadedPlugin, PluginRuntime};
@@ -27,7 +30,7 @@ fn main() -> ExitCode {
         Some("plugins") => build_plugins(),
         Some("smoke") => match args.get(1) {
             Some(id) => smoke(id, args.get(2).map(String::as_str).unwrap_or("solo")),
-            None => Err("usage: cargo xtask smoke <plugin-id> [search query]".into()),
+            None => Err("usage: cargo xtask smoke <plugin-id | sources/file.json> [search query]".into()),
         },
         _ => Err("usage: cargo xtask <plugins | smoke <plugin-id> [query]>".into()),
     };
@@ -83,7 +86,8 @@ impl Host {
 fn cargo_build_plugins() -> Result<PathBuf> {
     let root = root();
     let status = Command::new(env!("CARGO"))
-        .args(["build", "--workspace", "--release", "--target", "wasm32-unknown-unknown", "--manifest-path"])
+        .args(["build", "--workspace", "--exclude", "noctra-recipe", "--release", "--target", "wasm32-unknown-unknown"])
+        .arg("--manifest-path")
         .arg(root.join("Cargo.toml"))
         .env_remove("CARGO_TARGET_DIR")
         .status()
@@ -92,6 +96,43 @@ fn cargo_build_plugins() -> Result<PathBuf> {
         return Err("plugin build failed".into());
     }
     Ok(root.join("target/wasm32-unknown-unknown/release"))
+}
+
+/// Checks a recipe and builds the engine with it embedded; returns the .wasm bytes.
+fn build_recipe(path: &Path) -> Result<Vec<u8>> {
+    let name = path.display();
+    let json = std::fs::read_to_string(path).map_err(|e| format!("{name}: {e}"))?;
+    let recipe = noctra_recipe::format::Recipe::parse(&json).map_err(|e| format!("{name}: {e}"))?;
+    if path.file_stem().and_then(|s| s.to_str()) != Some(recipe.id.as_str()) {
+        return Err(format!("{name}: the file must be named {}.json, after its id", recipe.id));
+    }
+    let root = root();
+    let path = std::fs::canonicalize(path).map_err(|e| format!("{name}: {e}"))?;
+    let status = Command::new(env!("CARGO"))
+        .args(["build", "--quiet", "-p", "noctra-recipe", "--release", "--target", "wasm32-unknown-unknown"])
+        .arg("--manifest-path")
+        .arg(root.join("Cargo.toml"))
+        .env_remove("CARGO_TARGET_DIR")
+        .env("NOCTRA_RECIPE", &path)
+        .status()
+        .map_err(|e| format!("running cargo: {e}"))?;
+    if !status.success() {
+        return Err(format!("{name}: build failed"));
+    }
+    let wasm = root.join("target/wasm32-unknown-unknown/release/noctra_recipe.wasm");
+    std::fs::read(&wasm).map_err(|e| format!("{}: {e}", wasm.display()))
+}
+
+/// Recipes are the .json files in sources/.
+fn recipes() -> Result<Vec<PathBuf>> {
+    let dir = root().join("sources");
+    let Ok(entries) = std::fs::read_dir(&dir) else { return Ok(Vec::new()) };
+    let mut out: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    out.sort();
+    Ok(out)
 }
 
 /// Plugin crates are the directories under plugins/ with a Cargo.toml.
@@ -127,15 +168,30 @@ fn build_plugins() -> Result<()> {
     let host = Host::new()?;
     let mut index = RepoIndex { schema: 1, name: REPO_NAME.into(), plugins: Vec::new() };
 
+    let mut built: Vec<(String, Vec<u8>, PathBuf, Option<String>)> = Vec::new();
     for (crate_name, crate_dir) in plugin_crates()? {
         let wasm_path = wasm_dir.join(format!("{}.wasm", crate_name.replace('-', "_")));
         let wasm = std::fs::read(&wasm_path).map_err(|e| format!("{}: {e}", wasm_path.display()))?;
-        let plugin = host.load(wasm.clone()).map_err(|e| format!("{crate_name}: {e}"))?;
+        let description = cargo_field(&crate_dir.join("Cargo.toml"), "description");
+        built.push((crate_name, wasm, crate_dir.join("icon.png"), description));
+    }
+    for path in recipes()? {
+        let wasm = build_recipe(&path)?;
+        let json = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let recipe = noctra_recipe::format::Recipe::parse(&json)?;
+        let description = Some(recipe.description).filter(|d| !d.is_empty());
+        built.push((path.display().to_string(), wasm, path.with_extension("png"), description));
+    }
+
+    for (what, wasm, icon, description) in built {
+        let plugin = host.load(wasm.clone()).map_err(|e| format!("{what}: {e}"))?;
         let info = &plugin.info;
+        if index.plugins.iter().any(|p| p.id == info.id) {
+            return Err(format!("{what}: another plugin already uses the id {}", info.id));
+        }
 
         let file = format!("plugins/{}-{}.wasm", info.id, info.version);
         std::fs::write(out.join(&file), &wasm).map_err(|e| e.to_string())?;
-        let icon = crate_dir.join("icon.png");
         let icon = if icon.is_file() {
             let rel = format!("icons/{}.png", info.id);
             std::fs::copy(&icon, out.join(&rel)).map_err(|e| e.to_string())?;
@@ -154,7 +210,7 @@ fn build_plugins() -> Result<()> {
             lang: info.lang.clone(),
             nsfw: info.nsfw,
             base_url: info.base_url.clone(),
-            description: cargo_field(&crate_dir.join("Cargo.toml"), "description"),
+            description,
             file,
             icon,
             sha256,
@@ -167,10 +223,19 @@ fn build_plugins() -> Result<()> {
     Ok(())
 }
 
-fn smoke(plugin_id: &str, query: &str) -> Result<()> {
-    let wasm_dir = cargo_build_plugins()?;
-    let wasm =
-        std::fs::read(wasm_dir.join(format!("{}.wasm", plugin_id.replace('-', "_")))).map_err(|e| e.to_string())?;
+fn smoke(plugin: &str, query: &str) -> Result<()> {
+    let recipe = if plugin.ends_with(".json") {
+        Some(PathBuf::from(plugin))
+    } else {
+        Some(root().join("sources").join(format!("{plugin}.json"))).filter(|p| p.is_file())
+    };
+    let wasm = match recipe {
+        Some(path) => build_recipe(&path)?,
+        None => {
+            let wasm_dir = cargo_build_plugins()?;
+            std::fs::read(wasm_dir.join(format!("{}.wasm", plugin.replace('-', "_")))).map_err(|e| e.to_string())?
+        }
+    };
     let host = Host::new()?;
     let p = host.load(wasm)?;
     println!("loaded {} {} ({})", p.info.name, p.info.version, p.info.base_url);

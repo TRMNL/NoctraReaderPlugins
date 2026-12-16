@@ -1,19 +1,30 @@
 # Noctra plugins
 
-Source plugins for Noctra, the Android manga reader. Each plugin is a small
-Rust crate compiled to WebAssembly. The app downloads plugins from this repository's
-`repo` branch and runs them in a sandbox.
+Source plugins for Noctra, the Android manga reader. The app downloads plugins from
+this repository's `repo` branch and runs them in a sandbox.
 
-| Plugin | Site | Language |
-|---|---|---|
-| `asurascans` | asurascans.com | English |
+There are two ways to add a site:
+
+- **A recipe** ([RECIPES.md](RECIPES.md)): one JSON file in `sources/` listing the
+  site's addresses and where its titles, chapters and images are. No code, nothing
+  to install. Start here.
+- **A Rust plugin** ([PLUGINS.md](PLUGINS.md)): full control, for sites that need
+  special handling (pages built by JavaScript, unusual markup).
+
+| Plugin | Site | Language | Kind |
+|---|---|---|---|
+| `asurascans` | asurascans.com | English | Rust |
+| `mangapill` | mangapill.com | English | Recipe |
 
 ## Layout
 
 ```
-plugins/<id>/        one crate per source (new folders are picked up automatically)
+sources/<id>.json    one recipe per source (new files are picked up automatically)
+plugins/<id>/        one Rust crate per source (new folders are picked up automatically)
+  recipe/            the engine that turns a recipe into a plugin
   xtask/             build tool: validates plugins with the app's own runtime
-  PLUGINS.md         how to write a plugin
+  RECIPES.md         how to write a recipe
+  PLUGINS.md         how to write a Rust plugin
 ```
 
 ## Commands
@@ -25,6 +36,7 @@ target installed (`rustup target add wasm32-unknown-unknown`).
 cargo test                                   # parser unit tests (native)
 cargo xtask plugins                          # build + validate all → dist/repo/
 cargo xtask smoke asurascans "solo leveling" # try a plugin against the live site
+cargo xtask smoke mangapill "solo leveling"  # recipes work the same way
 ```
 
 `dist/repo/` is a complete plugin repository (`index.json`, `plugins/*.wasm`, `icons/`).
@@ -55,4 +67,4 @@ https://raw.githubusercontent.com/TRMNL/NoctraReaderPlugins/repo/index.json
 ```
 
 In the app, `TRMNL/NoctraReaderPlugins` also works as a shorthand. To release a plugin
-update, bump `version` in its `Cargo.toml` and push.
+update, bump `version` in its `Cargo.toml` (or its recipe) and push.
