@@ -80,6 +80,12 @@ cargo update
 
 The app repository must stay public, or Cargo and the workflow can't download the SDK.
 
+The **App compatibility** workflow checks ahead of that pin: daily and on every pull
+request, it builds, tests and validates every plugin against the newest commit of the
+app's `main` and `nightly` branches. A red `main` run means the next `cargo update`
+breaks a plugin; a red `nightly` run is a warning that something will break once the
+app's nightly features reach main (it doesn't block pull requests).
+
 ## Publishing
 
 Every push to `main` runs the **Plugins** workflow. It runs the tests, builds and
