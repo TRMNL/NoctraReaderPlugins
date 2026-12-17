@@ -10,6 +10,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Daily, so the list of Keiyoushi sites the templates read follows Keiyoushi.
+  schedule:
+    - cron: "17 3 * * *"
+
 
 concurrency:
   group: plugins-${{ github.ref }}
@@ -35,8 +39,34 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+      # Which Keiyoushi extensions the Madara and MangaThemesia templates can read.
+      - name: Check out Keiyoushi's extension sources
+        uses: actions/checkout@v4
+        with:
+          repository: keiyoushi/extensions-source
+          path: .keiyoushi
+          sparse-checkout: src
+          persist-credentials: false
+      - name: List the Keiyoushi sites the templates read
+        run: python3 tools/keiyoushi_sites.py .keiyoushi sites/keiyoushi.json
+      - name: Report the Keiyoushi sites no template reads yet
+        run: python3 tools/keiyoushi_report.py .keiyoushi
+        continue-on-error: true
+
       - name: Build and validate the repository
         run: cargo xtask plugins
+
+      # Live sites change and some block datacenter addresses, so this only reports.
+      - name: Try the templates on live sites
+        continue-on-error: true
+        run: |
+          for site in "madara https://manhuaus.com" "madara https://dragontea.ink" \
+                      "mangathemesia https://ravenscans.org" "mangathemesia https://lagoonscans.net"; do
+            echo "::group::$site"
+            cargo xtask smoke $site "the" || echo "::warning::smoke test failed: $site"
+            echo "::endgroup::"
+          done
 
       - name: Publish to the repo branch
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

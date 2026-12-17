@@ -1,0 +1,20 @@
+[package]
+name = "mangabox"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+description = "Reads MangaBox sites: Mangakakalot, Manganato, Mangabat and their mirrors."
+
+# A template: one reader for every site built on this theme. The app installs a copy
+# per site, from extension lists such as Keiyoushi's (see tools/keiyoushi_sites.py).
+[package.metadata.noctra]
+template = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+noctra-plugin-sdk.workspace = true
+noctra-template-kit = { path = "../../templates/kit" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

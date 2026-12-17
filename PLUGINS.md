@@ -78,6 +78,34 @@ export_source!(MySource);
 Each method you leave out returns `Unsupported`. A source that is useful needs `popular`
 or `latest`, plus `search`, `details`, `chapters`, and `pages`.
 
+**Search filters** (genres, status, sort order...) are optional. Return them from
+`filters()` and read the user's choices in `filtered_search()`; the query may be empty,
+which means "list what the filters match":
+
+```rust
+fn filters(&self) -> Result<Vec<Filter>> {
+    Ok(vec![
+        Filter::Select {
+            id: "status".into(),
+            name: "Status".into(),
+            options: vec![FilterOption::new("", "All"), FilterOption::new("ongoing", "Ongoing")],
+            default: Some(String::new()),
+        },
+        Filter::Multi { id: "genre".into(), name: "Genres".into(), options: genres, can_exclude: false },
+        Filter::Text { id: "author".into(), name: "Author".into() },
+    ])
+}
+
+fn filtered_search(&self, query: &str, page: u32, filters: &Filters) -> Result<MangaPage> {
+    let status = filters.get("status");        // chosen option of a select, or text
+    let genres = filters.included("genre");    // chosen options of a multi
+    todo!()
+}
+```
+
+Without `filters()`, the app shows no filter button and `filtered_search` falls back to
+`search` (or `popular` for an empty query).
+
 **Keys** are opaque strings the plugin chooses, usually the site path such as
 `/comics/foo-123`. The app stores them and passes them back. Keep them stable across
 versions, or library entries break.

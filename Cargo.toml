@@ -7,7 +7,7 @@
 # Build, validate and package every plugin with:  cargo xtask plugins
 [workspace]
 resolver = "3"
-members = ["plugins/*", "recipe"]
+members = ["plugins/*", "recipe", "templates/kit"]
 # The build tool runs natively and links the app's core; it is its own workspace.
 exclude = ["xtask"]
 
