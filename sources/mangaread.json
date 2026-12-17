@@ -1,0 +1,38 @@
+{
+  "id": "mangaread",
+  "name": "MangaRead",
+  "version": "1.0.0",
+  "description": "MangaRead: manga, manhwa and manhua.",
+  "lang": "en",
+  "base_url": "https://www.mangaread.org",
+
+  "popular": "/manga/page/{page}/?m_orderby=views",
+  "latest": "/manga/page/{page}/?m_orderby=latest",
+  "search": "/page/{page}/?s={query}&post_type=wp-manga",
+
+  "list": {
+    "item": "div.page-item-detail, div.c-tabs-item__content",
+    "link": "a",
+    "title": "div.post-title a, h3 a, h4 a",
+    "cover": "img"
+  },
+  "details": {
+    "title": "div.post-title h1, h1",
+    "cover": "div.summary_image img",
+    "description": "div.summary__content, div.description-summary div.summary__content",
+    "authors": "div.author-content a",
+    "artists": "div.artist-content a",
+    "genres": "div.genres-content a",
+    "status": "div.post-status div.summary-content"
+  },
+  "chapters": {
+    "url": "{url}ajax/chapters/",
+    "post": true,
+    "item": "li.wp-manga-chapter",
+    "link": "a",
+    "date": "span.chapter-release-date"
+  },
+  "pages": {
+    "image": "div.page-break img, div.reading-content img"
+  }
+}

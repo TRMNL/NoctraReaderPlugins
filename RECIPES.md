@@ -111,12 +111,25 @@ to read that instead: `img@data-src`, `a@title`.
 | `title` | Optional: the link's text is used otherwise. The chapter number is read from the title. |
 | `date` | Optional. Understands `3 days ago`, `2026-12-05`, `Dec 5, 2026`, `5 December 2026` and `12/05/2026`. |
 | `oldest_first` | Set to `true` if the site lists chapter 1 at the top. |
+| `url` | Only if the list isn't on the series page. `{url}` is the series page's address (ending in `/`), `{1}`, `{2}`… the parts of its path. E.g. `"{url}ajax/chapters/"`. |
+| `post` | `true` if that address must be fetched with POST (WordPress "Madara" sites). |
 
 **`pages`**: the chapter page
 
 | Field | What it points at |
 |---|---|
 | `image` | Every page image, in order. Lazy-loaded images (`data-src` and similar) are handled for you. |
+| `script` | For sites that list the images in a script instead: the text just before the list, e.g. `"var images = "` or `"\"images\":"`. Every quoted address in the `[...]` after it is a page. If both are set, `script` is tried first. |
+
+### Common site templates
+
+Many sites run the same WordPress themes, so a recipe for one works for the
+others with only `id`, `name` and `base_url` changed. Copy one of these:
+
+| Theme | How to spot it | Copy |
+|---|---|---|
+| MangaThemesia | series cards are `div.bs`, chapters in `#chapterlist` | [`kingofshojo.json`](sources/kingofshojo.json) |
+| Madara | addresses like `/manga/<name>/`, cards are `div.page-item-detail` | [`mangaread.json`](sources/mangaread.json) |
 
 Optional extras: `"headers": { "Cookie": "..." }` sends extra headers. Sites
 behind Cloudflare are handled by the app, just like for other plugins. Add a

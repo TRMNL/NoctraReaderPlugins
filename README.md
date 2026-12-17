@@ -23,6 +23,9 @@ There are two ways to add a site:
 | `wpcomics` | Every site on the WPComics theme (NetTruyen and others) | Any | Template |
 | `mangabox` | Mangakakalot, Manganato, Mangabat and their mirrors | English | Template |
 | `mangacatalog` | Manga Catalog's one-series sites (Read Berserk, Read One Piece and others) | English | Template |
+| `kingofshojo` | kingofshojo.com | English | Recipe (MangaThemesia) |
+| `mangaread` | mangaread.org | English | Recipe (Madara) |
+| `mangakatana` | mangakatana.com | English | Recipe |
 
 ## Templates and Keiyoushi
 

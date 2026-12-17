@@ -63,7 +63,12 @@ impl Source for RecipeSource {
 
     fn chapters(&self, key: &str) -> Result<Vec<ChapterEntry>> {
         let r = recipe();
-        parse_chapters(r, &fetch(r, &absolute_url(&r.base_url, key))?, noctra_plugin_sdk::now())
+        let url = match &r.chapters.url {
+            Some(template) => chapter_list_url(r, template, key),
+            None => absolute_url(&r.base_url, key),
+        };
+        let body = if r.chapters.post { post(r, &url)? } else { fetch(r, &url)? };
+        parse_chapters(r, &body, noctra_plugin_sdk::now())
     }
 
     fn pages(&self, chapter_key: &str) -> Result<Vec<PageEntry>> {
@@ -75,7 +80,14 @@ impl Source for RecipeSource {
 export_source!(RecipeSource);
 
 fn fetch(r: &Recipe, url: &str) -> Result<String> {
-    let mut req = http::get(url);
+    send(r, http::get(url))
+}
+
+fn post(r: &Recipe, url: &str) -> Result<String> {
+    send(r, http::post(url, "").header("X-Requested-With", "XMLHttpRequest"))
+}
+
+fn send(r: &Recipe, mut req: http::RequestBuilder) -> Result<String> {
     if !r.headers.keys().any(|k| k.eq_ignore_ascii_case("referer")) {
         req = req.header("Referer", r.base_url.clone());
     }
@@ -83,6 +95,20 @@ fn fetch(r: &Recipe, url: &str) -> Result<String> {
         req = req.header(name.clone(), value.clone());
     }
     Ok(req.send()?.text().to_owned())
+}
+
+/// Fills `{url}` (the series address, ending in "/") and `{1}`, `{2}`… (its path parts).
+pub fn chapter_list_url(r: &Recipe, template: &str, key: &str) -> String {
+    let url = absolute_url(&r.base_url, key);
+    let path = url.split("://").nth(1).and_then(|rest| rest.split_once('/')).map_or("", |(_, p)| p);
+    let path = path.split(['?', '#']).next().unwrap_or("");
+    // `{url}` always ends in "/", so "{url}ajax/chapters/" works with or without one.
+    let slashed = if url.ends_with('/') { url.clone() } else { format!("{url}/") };
+    let mut out = template.replace("{url}", &slashed);
+    for (i, part) in path.split('/').filter(|p| !p.is_empty()).enumerate() {
+        out = out.replace(&format!("{{{}}}", i + 1), part);
+    }
+    absolute_url(&r.base_url, &out)
 }
 
 /// Fills `{page}` and `{query}` into an address template.
@@ -270,15 +296,25 @@ pub fn parse_chapters(r: &Recipe, body: &str, now: i64) -> Result<Vec<ChapterEnt
 }
 
 pub fn parse_pages(r: &Recipe, body: &str) -> Result<Vec<PageEntry>> {
-    let doc = Html::parse_document(body);
-    let pick = Pick::new(&r.pages.image);
-    let css = pick.css.as_deref().unwrap_or("img");
     let mut urls: Vec<String> = Vec::new();
-    for img in doc.select_all(css)? {
-        if let Some(url) = image(r, img, &pick)
-            && !urls.contains(&url)
-        {
-            urls.push(url);
+    if let Some(marker) = &r.pages.script {
+        for url in script_list(body, marker) {
+            let url = absolute_url(&r.base_url, &url);
+            if !urls.contains(&url) {
+                urls.push(url);
+            }
+        }
+    }
+    if let Some(rule) = r.pages.image.as_ref().filter(|_| urls.is_empty()) {
+        let doc = Html::parse_document(body);
+        let pick = Pick::new(rule);
+        let css = pick.css.as_deref().unwrap_or("img");
+        for img in doc.select_all(css)? {
+            if let Some(url) = image(r, img, &pick)
+                && !urls.contains(&url)
+            {
+                urls.push(url);
+            }
         }
     }
     if urls.is_empty() {
@@ -292,6 +328,36 @@ pub fn parse_pages(r: &Recipe, body: &str) -> Result<Vec<PageEntry>> {
         .collect())
 }
 
+/// The quoted strings in the first `[...]` after `marker`, unescaped.
+pub fn script_list(body: &str, marker: &str) -> Vec<String> {
+    let Some(start) = body.find(marker).map(|i| i + marker.len()) else { return Vec::new() };
+    let rest = &body[start..];
+    let rest = rest.find('[').map_or(rest, |i| &rest[i + 1..]);
+    let mut out = Vec::new();
+    let mut chars = rest.chars();
+    let mut current: Option<(char, String)> = None;
+    while let Some(c) = chars.next() {
+        match &mut current {
+            None if c == ']' => break,
+            None if c == '"' || c == '\'' => current = Some((c, String::new())),
+            None => {}
+            Some((quote, s)) if c == *quote => {
+                if !s.trim().is_empty() {
+                    out.push(s.trim().to_owned());
+                }
+                current = None;
+            }
+            Some((_, s)) if c == '\\' => {
+                if let Some(next) = chars.next() {
+                    s.push(next);
+                }
+            }
+            Some((_, s)) => s.push(c),
+        }
+    }
+    out
+}
+
 // ---- dates ---------------------------------------------------------------------
 
 /// Relative dates ("3 days ago") and the common absolute ones:
@@ -300,7 +366,10 @@ pub fn parse_date(label: &str, now: i64) -> Option<i64> {
     if let Some(t) = parse_relative_date(label, now) {
         return Some(t);
     }
-    let cleaned: String = label.chars().map(|c| if c == ',' || c == '.' { ' ' } else { c }).collect();
+    // "Feb-25-2018" reads like "Feb 25 2018"; all-digit "2026-12-05" keeps its dashes.
+    let has_month = label.chars().any(|c| c.is_ascii_alphabetic());
+    let cleaned: String =
+        label.chars().map(|c| if c == ',' || c == '.' || (c == '-' && has_month) { ' ' } else { c }).collect();
     let words: Vec<&str> = cleaned.split_whitespace().collect();
     let num = |s: &str| s.trim_end_matches(|c: char| c.is_ascii_alphabetic()).parse::<i64>().ok();
     let (y, m, d) = match words.as_slice() {
@@ -413,6 +482,30 @@ mod tests {
     }
 
     #[test]
+    fn script_lists() {
+        let body = r#"<script>var a=1; var thzq=['https://i.x/1.jpg', "https:\/\/i.x\/2.jpg",];</script>"#;
+        assert_eq!(script_list(body, "var thzq="), ["https://i.x/1.jpg", "https://i.x/2.jpg"]);
+        assert!(script_list(body, "var nope").is_empty());
+    }
+
+    #[test]
+    fn chapter_list_addresses() {
+        let r = example();
+        assert_eq!(
+            chapter_list_url(&r, "{url}ajax/chapters/", "/manga/solo/"),
+            "https://example.com/manga/solo/ajax/chapters/"
+        );
+        assert_eq!(
+            chapter_list_url(&r, "{url}ajax/chapters/", "/manga/solo"),
+            "https://example.com/manga/solo/ajax/chapters/"
+        );
+        assert_eq!(
+            chapter_list_url(&r, "/series/{2}/full-chapter-list", "/series/01ABC/Solo"),
+            "https://example.com/series/01ABC/full-chapter-list"
+        );
+    }
+
+    #[test]
     fn addresses() {
         let r = example();
         assert_eq!(fill(&r, &r.search, 2, "solo leveling!"), "https://example.com/series?page=2&s=solo+leveling%21");
@@ -426,6 +519,7 @@ mod tests {
         assert_eq!(parse_date("Dec 5, 2026", 0), day(2026, 12, 5));
         assert_eq!(parse_date("5 December 2026", 0), day(2026, 12, 5));
         assert_eq!(parse_date("12/05/2026", 0), day(2026, 12, 5));
+        assert_eq!(parse_date("Feb-25-2018", 0), day(2018, 2, 25));
         assert_eq!(parse_date("someday", 0), None);
     }
 }
