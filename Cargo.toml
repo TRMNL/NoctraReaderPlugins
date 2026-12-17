@@ -16,7 +16,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-noctra-plugin-sdk = { git = "https://github.com/TRMNL/NoctraReader", branch = "main" }
+noctra-plugin-sdk = { git = "https://github.com/TRMNL/NoctraReader", branch = "nightly" }
 
 [profile.release]
 opt-level = "z"

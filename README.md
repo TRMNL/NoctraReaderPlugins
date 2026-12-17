@@ -17,13 +17,17 @@ There are two ways to add a site:
 | `mangapill` | mangapill.com | English | Recipe |
 | `madara` | Every site on the Madara theme | Any | Template |
 | `mangathemesia` | Every site on the MangaThemesia theme | Any | Template |
+| `zeistmanga` | Every site on the ZeistManga Blogger theme | Any | Template |
+| `keyoapp` | Every site on Keyoapp (classic and v2 layouts) | Any | Template |
+| `mangahub` | MangaHub and its mirrors | English | Template |
+| `wpcomics` | Every site on the WPComics theme (NetTruyen and others) | Any | Template |
 
 ## Templates and Keiyoushi
 
-A **template** is one reader for every site built on a common WordPress theme. It isn't
+A **template** is one reader for every site built on a common site theme. It isn't
 a source by itself: when someone adds a Mihon extension list such as
-`github.com/keiyoushi/extensions` in the app, every Keiyoushi site built on Madara or
-MangaThemesia installs as a copy of the template, which gets the site's address and
+`github.com/keiyoushi/extensions` in the app, every Keiyoushi site built on Madara,
+MangaThemesia, ZeistManga, Keyoapp, MangaHub or WPComics installs as a copy of the template, which gets the site's address and
 settings from the app (`noctra_plugin_sdk::site()`). Noctra never runs Keiyoushi's own
 code.
 

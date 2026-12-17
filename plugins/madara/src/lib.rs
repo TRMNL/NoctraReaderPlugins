@@ -12,12 +12,20 @@
 //! | `manga_path` | The series directory, `manga` by default. |
 //! | `manga_only` | `false` to also list novels and other non-manga posts. |
 //! | `ajax_template` | The theme template the list request asks for. |
+//! | `genre_path` | The genre directory, `manga-genre` by default. |
 //! | `*_selector` | A site's own CSS selector for one part of a page. |
+//!
+//! Search filters follow Keiyoushi's: with ajax lists, sort, status, genres (any or all),
+//! adult content, author, artist and year; with html lists, sort and one genre. The
+//! genres come from the site's series directory.
 //!
 //! Series and chapter keys are paths on the site, like `/manga/solo-leveling/`.
 
 use noctra_plugin_sdk::prelude::*;
-use noctra_template_kit::{Site, clean_text, form, image_url, own_text, parse_date, parse_status, texts};
+use noctra_template_kit::{
+    Site, clean_text, collect_options, form, image_url, last_segment, multi_filter, own_text, parse_date, parse_status,
+    select_filter, texts,
+};
 use serde::Deserialize;
 
 const PAGE_SIZE: usize = 25;
@@ -47,22 +55,46 @@ impl Source for Madara {
     fn popular(&self, page: u32) -> Result<MangaPage> {
         match self.html_lists() {
             true => self.archive_page(page, "views"),
-            false => self.ajax_list(page, Order::Views, ""),
+            false => self.ajax_list(page, Order::Views),
         }
     }
 
     fn latest(&self, page: u32) -> Result<MangaPage> {
         match self.html_lists() {
             true => self.archive_page(page, "latest"),
-            false => self.ajax_list(page, Order::Latest, ""),
+            false => self.ajax_list(page, Order::Latest),
         }
     }
 
     fn search(&self, query: &str, page: u32) -> Result<MangaPage> {
-        match self.html_lists() {
-            true => self.html_search(query, page),
-            false => self.ajax_list(page, Order::Relevance, query),
+        self.filtered_search(query, page, &Filters::default())
+    }
+
+    fn filters(&self) -> Result<Vec<Filter>> {
+        // No genres when the directory doesn't load; the other filters still work.
+        let genres = self
+            .get(&format!("{}/{}/", self.site.base, self.manga_path()))
+            .map(|body| parse_genres(&self.site, &body))
+            .unwrap_or_default();
+        Ok(filter_list(self.html_lists(), genres))
+    }
+
+    fn filtered_search(&self, query: &str, page: u32, filters: &Filters) -> Result<MangaPage> {
+        if self.html_lists() {
+            let sort = filters.get("sort").unwrap_or_default();
+            if let Some(genre) = filters.get("genre") {
+                let path = format!("{}/{}/", self.genre_path(), genre.trim_matches('/'));
+                return self.archive_at(&path, page, sort, query);
+            }
+            return match query.trim().is_empty() {
+                true => self.archive_page(page, if sort.is_empty() { "views" } else { sort }),
+                false => self.html_search(query, page),
+            };
         }
+        if query.trim().is_empty() && filters.is_empty() {
+            return self.popular(page);
+        }
+        self.ajax_query(page, query, ajax_filter_fields(filters, self.site.flag("manga_only", true)))
     }
 
     fn details(&self, key: &str) -> Result<MangaDetails> {
@@ -112,7 +144,6 @@ export_source!(Madara);
 enum Order {
     Views,
     Latest,
-    Relevance,
 }
 
 impl Madara {
@@ -136,7 +167,20 @@ impl Madara {
             .send()
     }
 
-    fn ajax_list(&self, page: u32, order: Order, query: &str) -> Result<MangaPage> {
+    fn genre_path(&self) -> String {
+        self.site.option("genre_path").unwrap_or("manga-genre").trim_matches('/').to_owned()
+    }
+
+    fn ajax_list(&self, page: u32, order: Order) -> Result<MangaPage> {
+        let sort_key = match order {
+            Order::Views => "_wp_manga_views",
+            Order::Latest => "_latest_update",
+        };
+        self.ajax_query(page, "", sort_fields(sort_key))
+    }
+
+    /// One page of `madara_load_more`, with `extra` fields for sorting and filtering.
+    fn ajax_query(&self, page: u32, query: &str, extra: Vec<(String, String)>) -> Result<MangaPage> {
         let template = self.site.option("ajax_template").unwrap_or("madara-core/content/content-archive");
         let page_index = page.saturating_sub(1).to_string();
         let page_size = PAGE_SIZE.to_string();
@@ -155,17 +199,10 @@ impl Madara {
             fields.push(("vars[meta_query][0][key]", "_wp_manga_chapter_type"));
             fields.push(("vars[meta_query][0][value]", "manga"));
         }
-        let sort_key = match order {
-            Order::Views => Some("_wp_manga_views"),
-            Order::Latest => Some("_latest_update"),
-            Order::Relevance => None,
-        };
-        if let Some(key) = sort_key {
-            fields.extend([("vars[orderby]", "meta_value_num"), ("vars[meta_key]", key), ("vars[order]", "DESC")]);
-        }
         if !query.trim().is_empty() {
             fields.push(("vars[s]", query.trim()));
         }
+        fields.extend(extra.iter().map(|(k, v)| (k.as_str(), v.as_str())));
         let url = format!("{}/wp-admin/admin-ajax.php", self.site.base);
         let res = self.post(&url, form(&fields), &format!("{}/", self.site.base))?;
         let items = parse_archive(&self.site, res.text())?;
@@ -174,11 +211,26 @@ impl Madara {
     }
 
     fn archive_page(&self, page: u32, order: &str) -> Result<MangaPage> {
-        let mut url = format!("{}/{}/", self.site.base, self.manga_path());
+        self.archive_at(&format!("{}/", self.manga_path()), page, order, "")
+    }
+
+    /// A listing page under `path` (the series or a genre directory), sorted and searched.
+    fn archive_at(&self, path: &str, page: u32, order: &str, query: &str) -> Result<MangaPage> {
+        let mut url = format!("{}/{}", self.site.base, path.trim_start_matches('/'));
         if page > 1 {
             url.push_str(&format!("page/{page}/"));
         }
-        url.push_str(&format!("?m_orderby={order}"));
+        let mut params = Vec::new();
+        if !order.is_empty() {
+            params.push(format!("m_orderby={}", noctra_template_kit::encode(order)));
+        }
+        if !query.trim().is_empty() {
+            params.push(format!("s={}", noctra_template_kit::encode(query.trim())));
+        }
+        if !params.is_empty() {
+            url.push('?');
+            url.push_str(&params.join("&"));
+        }
         let body = self.get(&url)?;
         let items = parse_archive(&self.site, &body)?;
         let has_next = has_next_page(&self.site, &body)?;
@@ -261,6 +313,157 @@ struct GetChapters {
 struct GetChaptersData {
     html: Option<String>,
     message: Option<String>,
+}
+
+// ---- filters ----------------------------------------------------------------------
+
+const SORTS: &[(&str, &str)] = &[
+    ("", "Relevance"),
+    ("latest", "Latest"),
+    ("alphabet", "A-Z"),
+    ("rating", "Rating"),
+    ("trending", "Trending"),
+    ("views", "Most views"),
+    ("new-manga", "New"),
+];
+
+const STATUSES: &[(&str, &str)] = &[
+    ("on-going", "Ongoing"),
+    ("end", "Completed"),
+    ("on-hold", "On hold"),
+    ("canceled", "Cancelled"),
+    ("upcoming", "Upcoming"),
+];
+
+/// The filters a Madara site offers; `html` sites only take a sort order and one genre.
+pub fn filter_list(html: bool, genres: Vec<FilterOption>) -> Vec<Filter> {
+    if html {
+        let mut out = vec![select_filter("sort", "Sort by", &SORTS[1..], Some("views"))];
+        if !genres.is_empty() {
+            let mut options = vec![FilterOption::new("", "All")];
+            options.extend(genres);
+            out.push(Filter::Select {
+                id: "genre".into(),
+                name: "Genre".into(),
+                options,
+                default: Some(String::new()),
+            });
+        }
+        return out;
+    }
+    let mut out = vec![
+        select_filter("sort", "Sort by", SORTS, Some("")),
+        multi_filter("status", "Status", noctra_template_kit::options(STATUSES), false),
+    ];
+    if !genres.is_empty() {
+        out.push(multi_filter("genre", "Genres", genres, false));
+        out.push(select_filter("genre_match", "Genres match", &[("", "Any"), ("all", "All")], Some("")));
+    }
+    out.push(select_filter("adult", "Adult content", &[("", "All"), ("none", "None"), ("only", "Only")], Some("")));
+    out.extend([
+        Filter::Text { id: "author".into(), name: "Author".into() },
+        Filter::Text { id: "artist".into(), name: "Artist".into() },
+        Filter::Text { id: "year".into(), name: "Year".into() },
+    ]);
+    out
+}
+
+/// Genre slugs from the genre links of a series directory page.
+pub fn parse_genres(site: &Site, body: &str) -> Vec<FilterOption> {
+    let doc = Html::parse_document(body);
+    let dir = site.option("genre_path").unwrap_or("manga-genre").trim_matches('/').to_owned();
+    let css = format!("div.genres a[href*='/{dir}/'], .genres_wrap a[href*='/{dir}/'], .menu-item a[href*='/{dir}/']");
+    collect_options(doc.root_element(), &css, |a| {
+        let href = a.attr("href")?;
+        let (_, rest) = href.split_once(&format!("/{dir}/"))?;
+        last_segment(rest)
+    })
+    .into_iter()
+    .map(|mut o| {
+        // Genre links often end in a count: "Action (120)".
+        if let Some((name, count)) = o.name.rsplit_once(" (")
+            && count.trim_end_matches(')').chars().all(|c| c.is_ascii_digit() || c == ',')
+        {
+            o.name = name.trim().to_owned();
+        }
+        o
+    })
+    .collect()
+}
+
+fn sort_fields(meta_key: &str) -> Vec<(String, String)> {
+    vec![
+        ("vars[orderby]".into(), "meta_value_num".into()),
+        ("vars[meta_key]".into(), meta_key.into()),
+        ("vars[order]".into(), "DESC".into()),
+    ]
+}
+
+/// The `madara_load_more` fields for a filtered search, as Keiyoushi's Madara sends them.
+pub fn ajax_filter_fields(filters: &Filters, manga_only: bool) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut push = |k: String, v: &str| out.push((k, v.to_owned()));
+    let mut meta = usize::from(manga_only);
+    let mut tax = 0;
+    for (id, taxonomy) in [("author", "wp-manga-author"), ("artist", "wp-manga-artist"), ("year", "wp-manga-release")] {
+        if let Some(value) = filters.get(id) {
+            push(format!("vars[tax_query][{tax}][taxonomy]"), taxonomy);
+            push(format!("vars[tax_query][{tax}][field]"), "name");
+            push(format!("vars[tax_query][{tax}][terms]"), value.trim());
+            tax += 1;
+        }
+    }
+    let statuses = filters.included("status");
+    if !statuses.is_empty() {
+        push(format!("vars[meta_query][{meta}][key]"), "_wp_manga_status");
+        push(format!("vars[meta_query][{meta}][compare]"), "IN");
+        for (i, status) in statuses.iter().enumerate() {
+            push(format!("vars[meta_query][{meta}][value][{i}]"), status);
+        }
+        meta += 1;
+    }
+    match filters.get("adult") {
+        Some("none") => {
+            push(format!("vars[meta_query][{meta}][key]"), "manga_adult_content");
+            push(format!("vars[meta_query][{meta}][compare]"), "not exists");
+        }
+        Some("only") => {
+            push(format!("vars[meta_query][{meta}][key]"), "manga_adult_content");
+            push(format!("vars[meta_query][{meta}][compare]"), "exists");
+        }
+        _ => {}
+    }
+    let genres = filters.included("genre");
+    if !genres.is_empty() {
+        push(format!("vars[tax_query][{tax}][taxonomy]"), "wp-manga-genre");
+        push(format!("vars[tax_query][{tax}][field]"), "slug");
+        for (i, genre) in genres.iter().enumerate() {
+            push(format!("vars[tax_query][{tax}][terms][{i}]"), genre);
+        }
+        if filters.get("genre_match") == Some("all") {
+            push(format!("vars[tax_query][{tax}][operator]"), "AND");
+        }
+    }
+    match filters.get("sort").unwrap_or_default() {
+        "latest" => out.extend(sort_fields("_latest_update")),
+        "trending" => out.extend(sort_fields("_wp_manga_week_views_value")),
+        "views" => out.extend(sort_fields("_wp_manga_views")),
+        "alphabet" => out.extend([("vars[orderby]".into(), "post_title".into()), ("vars[order]".into(), "ASC".into())]),
+        "new-manga" => out.extend([("vars[orderby]".into(), "date".into()), ("vars[order]".into(), "DESC".into())]),
+        "rating" => out.extend(
+            [
+                ("vars[meta_query][query_average_reviews][key]", "_manga_avarage_reviews"),
+                ("vars[meta_query][query_average_reviews][compare]", "EXISTS"),
+                ("vars[meta_query][query_total_reviews][key]", "_manga_total_votes"),
+                ("vars[meta_query][query_total_reviews][compare]", "EXISTS"),
+                ("vars[orderby][query_average_reviews]", "DESC"),
+                ("vars[orderby][query_total_reviews]", "DESC"),
+            ]
+            .map(|(k, v)| (k.to_owned(), v.to_owned())),
+        ),
+        _ => {}
+    }
+    out
 }
 
 // ---- parsing (plain functions of the page, tested below) -------------------------
@@ -565,6 +768,40 @@ mod tests {
         assert_eq!(ch[0].uploaded_at, Some(now - 2 * 86_400));
         assert_eq!(ch[1].number, Some(200.5));
         assert!(ch[1].uploaded_at.is_some());
+    }
+
+    #[test]
+    fn filters() {
+        let html = r#"<div class="genres"><ul>
+            <li><a href="https://example.com/manga-genre/action/">Action <span class="count">(120)</span></a></li>
+            <li><a href="https://example.com/manga-genre/slice-of-life/">Slice of Life</a></li>
+            <li><a href="https://example.com/manga-genre/action/">Action again</a></li></ul></div>"#;
+        let genres = parse_genres(&site(), html);
+        assert_eq!(
+            genres,
+            [FilterOption::new("action", "Action"), FilterOption::new("slice-of-life", "Slice of Life")]
+        );
+        let ajax = filter_list(false, genres.clone());
+        assert!(ajax.iter().any(|f| f.id() == "genre_match"));
+        assert_eq!(filter_list(true, genres).len(), 2);
+        assert_eq!(filter_list(false, Vec::new()).iter().filter(|f| f.id().starts_with("genre")).count(), 0);
+
+        let chosen = Filters::default()
+            .with("status", &["on-going", "end"])
+            .with("genre", &["action"])
+            .with("genre_match", &["all"])
+            .with("author", &["Chugong"])
+            .with("sort", &["latest"]);
+        let fields = ajax_filter_fields(&chosen, true);
+        let has = |k: &str, v: &str| fields.iter().any(|(a, b)| a == k && b == v);
+        assert!(has("vars[tax_query][0][taxonomy]", "wp-manga-author"));
+        assert!(has("vars[tax_query][0][terms]", "Chugong"));
+        assert!(has("vars[meta_query][1][key]", "_wp_manga_status"));
+        assert!(has("vars[meta_query][1][value][1]", "end"));
+        assert!(has("vars[tax_query][1][terms][0]", "action"));
+        assert!(has("vars[tax_query][1][operator]", "AND"));
+        assert!(has("vars[meta_key]", "_latest_update"));
+        assert!(ajax_filter_fields(&Filters::default(), true).is_empty());
     }
 
     #[test]

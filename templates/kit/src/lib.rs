@@ -73,6 +73,44 @@ impl Site {
     }
 }
 
+/// Filter options from `(id, name)` pairs.
+pub fn options(pairs: &[(&str, &str)]) -> Vec<FilterOption> {
+    pairs.iter().map(|(id, name)| FilterOption::new(*id, *name)).collect()
+}
+
+/// A pick-one filter.
+pub fn select_filter(id: &str, name: &str, pairs: &[(&str, &str)], default: Option<&str>) -> Filter {
+    Filter::Select { id: id.into(), name: name.into(), options: options(pairs), default: default.map(str::to_owned) }
+}
+
+/// A pick-any filter.
+pub fn multi_filter(id: &str, name: &str, options: Vec<FilterOption>, can_exclude: bool) -> Filter {
+    Filter::Multi { id: id.into(), name: name.into(), options, can_exclude }
+}
+
+/// `(id, name)` pairs from links or inputs on a page, first of each id kept, blanks
+/// skipped. `id` reads the value from an element; the name is its text.
+pub fn collect_options(
+    root: ElementRef<'_>,
+    css: &str,
+    id: impl Fn(ElementRef<'_>) -> Option<String>,
+) -> Vec<FilterOption> {
+    let mut out: Vec<FilterOption> = Vec::new();
+    for el in root.select_all(css).unwrap_or_default() {
+        let (Some(id), Some(name)) = (id(el).filter(|v| !v.trim().is_empty()), clean_text(el)) else { continue };
+        if !out.iter().any(|o| o.id == id) {
+            out.push(FilterOption::new(id.trim(), name));
+        }
+    }
+    out
+}
+
+/// The last non-empty path segment of a URL, such as `action` for `/manga-genre/action/`.
+pub fn last_segment(href: &str) -> Option<String> {
+    let path = href.split(['?', '#']).next().unwrap_or(href);
+    path.trim_end_matches('/').rsplit('/').next().filter(|s| !s.is_empty() && !s.contains(':')).map(str::to_owned)
+}
+
 /// Builds an `application/x-www-form-urlencoded` body.
 pub fn form(fields: &[(&str, &str)]) -> String {
     fields.iter().map(|(k, v)| format!("{}={}", encode(k), encode(v))).collect::<Vec<_>>().join("&")
