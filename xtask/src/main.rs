@@ -3,15 +3,22 @@
 //! ```text
 //! cargo xtask plugins                 build every plugin and recipe, validate, write dist/repo/
 //! cargo xtask smoke <plugin> [query]  run a built plugin (or sources/<id>.json) against the live site
+//! cargo xtask smoke <template> <site URL> [query]
+//!                                     run a template plugin (madara, mangathemesia) against one site
 //! ```
 //!
 //! A plugin is either a Rust crate in plugins/<id>/ or a recipe in
 //! sources/<id>.json, which is built by compiling the recipe/ engine with it.
+//! A crate with `template = true` under `[package.metadata.noctra]` is a template:
+//! one reader for every site built on a site theme, listed under `templates` in the
+//! index. `sites/keiyoushi.json` (written by tools/keiyoushi_sites.py) says which
+//! Keiyoushi extensions the templates can read; it is published when present.
 
 use noctra_core::net::{DiskCache, Http};
 use noctra_core::plugins::{LoadedPlugin, PluginRuntime};
 use noctra_plugin_api::{
-    ABI_VERSION, ChapterEntry, MangaDetails, MangaPage, PageEntry, RepoIndex, RepoPluginEntry, Request,
+    ABI_VERSION, ChapterEntry, MangaDetails, MangaPage, PageEntry, RepoIndex, RepoPluginEntry, Request, SiteConfig,
+    TemplateSites,
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -28,9 +35,14 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("plugins") => build_plugins(),
-        Some("smoke") => match args.get(1) {
-            Some(id) => smoke(id, args.get(2).map(String::as_str).unwrap_or("solo")),
-            None => Err("usage: cargo xtask smoke <plugin-id | sources/file.json> [search query]".into()),
+        Some("smoke") => match (args.get(1), args.get(2)) {
+            (Some(id), Some(site)) if site.starts_with("http") => {
+                smoke(id, Some(site), args.get(3).map(String::as_str).unwrap_or("solo"))
+            }
+            (Some(id), query) => smoke(id, None, query.map(String::as_str).unwrap_or("solo")),
+            (None, _) => {
+                Err("usage: cargo xtask smoke <plugin-id | sources/file.json> [site URL] [search query]".into())
+            }
         },
         _ => Err("usage: cargo xtask <plugins | smoke <plugin-id> [query]>".into()),
     };
@@ -72,8 +84,8 @@ impl Host {
         self.rt.block_on(self.rt.spawn_blocking(move || f(runtime))).expect("plugin task panicked")
     }
 
-    fn load(&self, wasm: Vec<u8>) -> Result<Arc<LoadedPlugin>> {
-        self.blocking(move |rt| rt.load(&wasm)).map(Arc::new).map_err(|e| e.to_string())
+    fn load(&self, wasm: Vec<u8>, site: Option<SiteConfig>) -> Result<Arc<LoadedPlugin>> {
+        self.blocking(move |rt| rt.load_site(&wasm, site.as_ref())).map(Arc::new).map_err(|e| e.to_string())
     }
 
     fn call<T: serde::de::DeserializeOwned + Send + 'static>(&self, p: &Arc<LoadedPlugin>, req: Request) -> Result<T> {
@@ -150,6 +162,16 @@ fn plugin_crates() -> Result<Vec<(String, PathBuf)>> {
     Ok(out)
 }
 
+/// A site for trying a template plugin: `url`, or a placeholder for validation.
+fn site_for(url: Option<&str>) -> SiteConfig {
+    let base_url = url.unwrap_or("https://example.com").trim_end_matches('/').to_owned();
+    SiteConfig { id: "site".into(), name: base_url.clone(), base_url, lang: "en".into(), ..Default::default() }
+}
+
+fn is_template(crate_dir: &Path) -> bool {
+    cargo_field(&crate_dir.join("Cargo.toml"), "template").as_deref() == Some("true")
+}
+
 fn cargo_field(manifest: &Path, field: &str) -> Option<String> {
     let text = std::fs::read_to_string(manifest).ok()?;
     text.lines().find_map(|l| {
@@ -166,64 +188,94 @@ fn build_plugins() -> Result<()> {
     std::fs::create_dir_all(out.join("icons")).map_err(|e| e.to_string())?;
 
     let host = Host::new()?;
-    let mut index = RepoIndex { schema: 1, name: REPO_NAME.into(), plugins: Vec::new() };
+    let mut index =
+        RepoIndex { schema: 1, name: REPO_NAME.into(), plugins: Vec::new(), templates: Vec::new(), sites: None };
 
-    let mut built: Vec<(String, Vec<u8>, PathBuf, Option<String>)> = Vec::new();
+    /// What was built, its wasm, icon, description, and whether it is a template.
+    type Built = (String, Vec<u8>, PathBuf, Option<String>, bool);
+    let mut built: Vec<Built> = Vec::new();
     for (crate_name, crate_dir) in plugin_crates()? {
         let wasm_path = wasm_dir.join(format!("{}.wasm", crate_name.replace('-', "_")));
         let wasm = std::fs::read(&wasm_path).map_err(|e| format!("{}: {e}", wasm_path.display()))?;
         let description = cargo_field(&crate_dir.join("Cargo.toml"), "description");
-        built.push((crate_name, wasm, crate_dir.join("icon.png"), description));
+        built.push((crate_name, wasm, crate_dir.join("icon.png"), description, is_template(&crate_dir)));
     }
     for path in recipes()? {
         let wasm = build_recipe(&path)?;
         let json = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
         let recipe = noctra_recipe::format::Recipe::parse(&json)?;
         let description = Some(recipe.description).filter(|d| !d.is_empty());
-        built.push((path.display().to_string(), wasm, path.with_extension("png"), description));
+        built.push((path.display().to_string(), wasm, path.with_extension("png"), description, false));
     }
 
-    for (what, wasm, icon, description) in built {
-        let plugin = host.load(wasm.clone()).map_err(|e| format!("{what}: {e}"))?;
+    for (what, wasm, icon, description, template) in built {
+        let plugin = host.load(wasm.clone(), None).map_err(|e| format!("{what}: {e}"))?;
         let info = &plugin.info;
-        if index.plugins.iter().any(|p| p.id == info.id) {
-            return Err(format!("{what}: another plugin already uses the id {}", info.id));
+        if template {
+            // The app hands a template its site: check that it loads with one.
+            host.load(wasm.clone(), Some(site_for(None))).map_err(|e| format!("{what} with a site: {e}"))?;
+        }
+        let id = info.id.clone();
+        if index.plugins.iter().chain(&index.templates).any(|p| p.id == id) {
+            return Err(format!("{what}: another plugin already uses the id {id}"));
         }
 
-        let file = format!("plugins/{}-{}.wasm", info.id, info.version);
+        let file = format!("plugins/{id}-{}.wasm", info.version);
         std::fs::write(out.join(&file), &wasm).map_err(|e| e.to_string())?;
         let icon = if icon.is_file() {
-            let rel = format!("icons/{}.png", info.id);
+            let rel = format!("icons/{id}.png");
             std::fs::copy(&icon, out.join(&rel)).map_err(|e| e.to_string())?;
             Some(rel)
         } else {
             None
         };
         let sha256: String = Sha256::digest(&wasm).iter().map(|b| format!("{b:02x}")).collect();
-        println!("  {} {} ({} KiB, sha256 {}…)", info.id, info.version, wasm.len() / 1024, &sha256[..12]);
+        let kind = if template { " (template)" } else { "" };
+        println!("  {id} {}{kind} ({} KiB, sha256 {}…)", info.version, wasm.len() / 1024, &sha256[..12]);
 
-        index.plugins.push(RepoPluginEntry {
-            id: info.id.clone(),
+        let entry = RepoPluginEntry {
+            id: id.clone(),
             name: info.name.clone(),
             version: info.version.clone(),
             abi: ABI_VERSION,
             lang: info.lang.clone(),
             nsfw: info.nsfw,
-            base_url: info.base_url.clone(),
+            base_url: if template { String::new() } else { info.base_url.clone() },
             description,
             file,
             icon,
             sha256,
-        });
+        };
+        if template { index.templates.push(entry) } else { index.plugins.push(entry) }
+    }
+
+    // Which sites of Keiyoushi's list the templates read, when the list was generated.
+    let sites_file = root().join("sites/keiyoushi.json");
+    if sites_file.is_file() {
+        let json = std::fs::read_to_string(&sites_file).map_err(|e| e.to_string())?;
+        let sites: TemplateSites = serde_json::from_str(&json).map_err(|e| format!("{}: {e}", sites_file.display()))?;
+        if let Some((package, site)) =
+            sites.sites.iter().find(|(_, s)| !index.templates.iter().any(|t| t.id == s.template))
+        {
+            return Err(format!(
+                "{}: {package} needs template '{}', which isn't built",
+                sites_file.display(),
+                site.template
+            ));
+        }
+        std::fs::create_dir_all(out.join("sites")).map_err(|e| e.to_string())?;
+        std::fs::write(out.join("sites/keiyoushi.json"), json).map_err(|e| e.to_string())?;
+        index.sites = Some("sites/keiyoushi.json".into());
+        println!("  {} Keiyoushi sites readable with templates", sites.sites.len());
     }
 
     let json = serde_json::to_string_pretty(&index).map_err(|e| e.to_string())?;
     std::fs::write(out.join("index.json"), json).map_err(|e| e.to_string())?;
-    println!("wrote {} plugin(s) to {}", index.plugins.len(), out.display());
+    println!("wrote {} plugin(s) and {} template(s) to {}", index.plugins.len(), index.templates.len(), out.display());
     Ok(())
 }
 
-fn smoke(plugin: &str, query: &str) -> Result<()> {
+fn smoke(plugin: &str, site: Option<&str>, query: &str) -> Result<()> {
     let recipe = if plugin.ends_with(".json") {
         Some(PathBuf::from(plugin))
     } else {
@@ -237,7 +289,7 @@ fn smoke(plugin: &str, query: &str) -> Result<()> {
         }
     };
     let host = Host::new()?;
-    let p = host.load(wasm)?;
+    let p = host.load(wasm, site.map(|url| site_for(Some(url))))?;
     println!("loaded {} {} ({})", p.info.name, p.info.version, p.info.base_url);
 
     let popular: MangaPage = host.call(&p, Request::Popular { page: 1 })?;
