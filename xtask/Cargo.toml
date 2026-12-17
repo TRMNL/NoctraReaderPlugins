@@ -10,9 +10,9 @@ publish = false
 [workspace]
 
 [dependencies]
-noctra-core = { git = "https://github.com/TRMNL/NoctraReader", branch = "main" }
+noctra-core = { git = "https://github.com/TRMNL/NoctraReader", branch = "claude/project-thread-t1do34" }
 noctra-recipe = { path = "../recipe" }
-noctra-plugin-api = { git = "https://github.com/TRMNL/NoctraReader", branch = "main" }
+noctra-plugin-api = { git = "https://github.com/TRMNL/NoctraReader", branch = "claude/project-thread-t1do34" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"

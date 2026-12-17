@@ -15,6 +15,28 @@ There are two ways to add a site:
 |---|---|---|---|
 | `asurascans` | asurascans.com | English | Rust |
 | `mangapill` | mangapill.com | English | Recipe |
+| `madara` | Every site on the Madara theme | Any | Template |
+| `mangathemesia` | Every site on the MangaThemesia theme | Any | Template |
+
+## Templates and Keiyoushi
+
+A **template** is one reader for every site built on a common WordPress theme. It isn't
+a source by itself: when someone adds a Mihon extension list such as
+`github.com/keiyoushi/extensions` in the app, every Keiyoushi site built on Madara or
+MangaThemesia installs as a copy of the template, which gets the site's address and
+settings from the app (`noctra_plugin_sdk::site()`). Noctra never runs Keiyoushi's own
+code.
+
+`tools/keiyoushi_sites.py` reads Keiyoushi's extension sources and writes
+`sites/keiyoushi.json`: which extensions a template can read, with the site's own
+selectors and paths. Extensions that replace the theme's parsing with their own code are
+left out. The workflow runs it on every build and once a day, so the list follows
+Keiyoushi. A template crate says `template = true` under `[package.metadata.noctra]`.
+
+```
+python3 tools/keiyoushi_sites.py ../extensions-source sites/keiyoushi.json
+cargo xtask smoke madara https://manhuaus.com "solo"   # a template against one site
+```
 
 ## Layout
 
@@ -22,6 +44,8 @@ There are two ways to add a site:
 sources/<id>.json    one recipe per source (new files are picked up automatically)
 plugins/<id>/        one Rust crate per source (new folders are picked up automatically)
   recipe/            the engine that turns a recipe into a plugin
+  templates/kit/     helpers shared by template plugins
+  tools/             keiyoushi_sites.py: which Keiyoushi sites the templates read
   xtask/             build tool: validates plugins with the app's own runtime
   RECIPES.md         how to write a recipe
   PLUGINS.md         how to write a Rust plugin

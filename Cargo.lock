@@ -140,6 +140,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "madara"
+version = "1.0.0"
+dependencies = [
+ "noctra-plugin-sdk",
+ "noctra-template-kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mangathemesia"
+version = "1.0.0"
+dependencies = [
+ "noctra-plugin-sdk",
+ "noctra-template-kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "markup5ever"
 version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -165,7 +185,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 [[package]]
 name = "noctra-plugin-api"
 version = "0.1.0"
-source = "git+https://github.com/TRMNL/NoctraReader?branch=main#6ba1c932b7de00893a411dbc56547c943f02e6d0"
+source = "git+https://github.com/TRMNL/NoctraReader?branch=claude%2Fproject-thread-t1do34#688eb00eecd216b94e4358762214c19799b58d55"
 dependencies = [
  "serde",
 ]
@@ -173,7 +193,7 @@ dependencies = [
 [[package]]
 name = "noctra-plugin-sdk"
 version = "0.1.0"
-source = "git+https://github.com/TRMNL/NoctraReader?branch=main#6ba1c932b7de00893a411dbc56547c943f02e6d0"
+source = "git+https://github.com/TRMNL/NoctraReader?branch=claude%2Fproject-thread-t1do34#688eb00eecd216b94e4358762214c19799b58d55"
 dependencies = [
  "noctra-plugin-api",
  "scraper",
@@ -187,6 +207,14 @@ version = "1.0.0"
 dependencies = [
  "noctra-plugin-sdk",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "noctra-template-kit"
+version = "1.0.0"
+dependencies = [
+ "noctra-plugin-sdk",
  "serde_json",
 ]
 
