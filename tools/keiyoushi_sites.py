@@ -2,8 +2,8 @@
 """Lists the Keiyoushi extensions that Noctra's template plugins can read.
 
 Keiyoushi (github.com/keiyoushi/extensions-source) builds many of its extensions on
-shared site themes. For the themes Noctra has a template plugin for (Madara and
-MangaThemesia), this reads each extension's build file and Kotlin source and writes
+shared site themes. For the themes Noctra has a template plugin for (Madara,
+MangaThemesia, ZeistManga, Keyoapp, MangaHub and WPComics), this reads each extension's build file and Kotlin source and writes
 `sites/keiyoushi.json`: package name -> template id and the site's own settings
 (selectors, URL paths, how it loads chapters). The app matches that file against
 the Keiyoushi list the user adds, so those sites become sources.
@@ -78,17 +78,90 @@ STRING_OPTIONS = {
         "chapterListSelector": "chapter_selector",
         "pageSelector": "page_selector",
     },
+    "zeistmanga": {
+        "chapterCategory": "chapter_category",
+        "popularMangaSelector": "popular_selector",
+        "popularMangaSelectorTitle": "popular_title_selector",
+        "popularMangaSelectorUrl": "popular_url_selector",
+        "mangaDetailsSelector": "details_selector",
+        "mangaDetailsSelectorThumbnail": "thumbnail_selector",
+        "mangaDetailsSelectorDescription": "description_selector",
+        "mangaDetailsSelectorGenres": "genre_selector",
+        "mangaDetailsSelectorAuthor": "author_selector",
+        "mangaDetailsSelectorArtist": "artist_selector",
+        "mangaDetailsSelectorStatus": "status_selector",
+        "mangaDetailsSelectorInfo": "info_selector",
+        "mangaDetailsSelectorInfoTitle": "info_title_selector",
+        "mangaDetailsSelectorInfoDescription": "info_value_selector",
+        "mangaDetailsSelectorAltName": "alt_name_selector",
+        "pageListSelector": "page_selector",
+    },
+    "keyoapp": {
+        "popularMangaSelector": "popular_selector",
+    },
+    "mangahub": {
+        "mangaSource": "source",
+    },
+    "wpcomics": {
+        "popularPath": "popular_path",
+        "searchPath": "search_path",
+        "mangaUrlDirectory": "manga_path",
+        "gmtOffset": "gmt_offset",
+    },
 }
+
+# Kotlin Boolean member -> option name, per theme.
+BOOL_OPTIONS = {
+    "madara": {"filterNonMangaItems": "manga_only", "archivePathFromHome": "archive_path_from_home"},
+    "zeistmanga": {
+        "supportsLatest": "supports_latest",
+        "hasFilters": "filters",
+        "preferChapterUpdatedDate": "chapter_updated_date",
+        "useNewChapterFeed": "new_chapter_feed",
+        "useOldChapterFeed": "old_chapter_feed",
+    },
+    "wpcomics": {"useChapterListApi": "chapter_api"},
+}
+
+# Themes whose `override val`s are checked too: a member the template doesn't read
+# changes how the site works, so such sites are left out. (Madara and MangaThemesia
+# predate this check and keep their own rules.)
+STRICT_THEMES = {"zeistmanga", "keyoapp", "mangahub", "wpcomics"}
+
+# Members of the strict themes that don't change how pages are read.
+HARMLESS_VALS = {
+    "hasStatusFilter",
+    "hasTypeFilter",
+    "hasLanguageFilter",
+    "hasGenreFilter",
+    "supportsFilterFetching",
+    "supportRelatedMangasBySearch",
+    "supportsRelatedMangas",
+}
+
+# Overridden functions that set a known option: name -> (literal body, option, value).
+FUNCTION_OPTIONS = {
+    "wpcomics": {"getSortList": ("netTruyenSortList()", "sort", "nettruyen")},
+}
+
+# Members a strict theme's sites must set.
+REQUIRED = {"mangahub": ["source"]}
 
 # Base classes Noctra's templates stand in for, per theme.
 BASES = {
     "madara": {"Madara": {"list": "ajax"}, "MadaraNoAjax": {"list": "html"}},
     "mangathemesia": {"MangaThemesia": {}},
+    "zeistmanga": {"ZeistManga": {}},
+    "keyoapp": {"Keyoapp": {"variant": "classic"}, "KeyoappV2": {"variant": "v2"}},
+    "mangahub": {"MangaHub": {}},
+    "wpcomics": {"WPComics": {}},
 }
 
 THEME = re.compile(r'\btheme\s*=\s*"(\w+)"')
 STRING_MEMBER = r'override\s+(?:val|fun)\s+{name}\s*(?:\(\s*\))?\s*(?::\s*String\??\s*)?(?:get\(\)\s*)?=\s*"((?:[^"\\$]|\\.)*)"\s*(?:\n|$|;)'
 CHAPTER_MODE = re.compile(r"override\s+val\s+chapterMode\s*(?:get\(\)\s*)?=\s*ChapterMode\.(\w+)")
+VALS = re.compile(r"override\s+val\s+(\w+)")
+FUNCTION_BODY = r"override\s+fun\s+{name}\s*\(\s*\)\s*(?::\s*[\w<>?,. ]+)?=\s*([^\n]+)"
 BOOL_MEMBER = r"override\s+val\s+{name}\s*(?::\s*Boolean\s*)?(?:get\(\)\s*)?=\s*(true|false)"
 FUNCTIONS = re.compile(r"override\s+(?:suspend\s+)?fun\s+(?:[\w.<>?]+\.)?(\w+)\s*\(")
 BASE_CLASS = re.compile(r"(?:class|object)\s+\w+[^{]*?:\s*(\w+)\s*\(")
@@ -122,7 +195,21 @@ def read_extension(build_file: Path):
             continue
         if function in STRING_OPTIONS[theme] and re.search(STRING_MEMBER.format(name=function), kotlin):
             continue
+        known = FUNCTION_OPTIONS.get(theme, {}).get(function)
+        body = re.search(FUNCTION_BODY.format(name=function), kotlin) if known else None
+        if known and body and body.group(1).strip() == known[0]:
+            options[known[1]] = known[2]
+            continue
         return None
+    if theme in STRICT_THEMES:
+        for member in VALS.findall(kotlin):
+            if member in HARMLESS_VALS:
+                continue
+            if member in STRING_OPTIONS[theme] and re.search(STRING_MEMBER.format(name=member), kotlin):
+                continue
+            if member in BOOL_OPTIONS.get(theme, {}) and re.search(BOOL_MEMBER.format(name=member), kotlin):
+                continue
+            return None
     client = CLIENT_BLOCK.search(kotlin)
     if client and "Interceptor" in client.group(1):
         return None  # rewrites requests or images in ways a template can't
@@ -135,10 +222,16 @@ def read_extension(build_file: Path):
         mode = CHAPTER_MODE.search(kotlin)
         if mode:
             options["chapter_mode"] = mode.group(1)
-        for member, option in (("filterNonMangaItems", "manga_only"), ("archivePathFromHome", "archive_path_from_home")):
-            found = re.search(BOOL_MEMBER.format(name=member), kotlin)
-            if found:
-                options[option] = found.group(1)
+    for member, option in BOOL_OPTIONS.get(theme, {}).items():
+        found = re.search(BOOL_MEMBER.format(name=member), kotlin)
+        if found:
+            options[option] = found.group(1)
+    # ZeistManga's two chapter list scripts, as one option.
+    for flag, value in (("new_chapter_feed", "new"), ("old_chapter_feed", "old")):
+        if options.pop(flag, None) == "true":
+            options["chapter_feed"] = value
+    if any(option not in options for option in REQUIRED.get(theme, [])):
+        return None
     if "manga_path" in options:
         options["manga_path"] = options["manga_path"].strip("/")
     return package, {"template": theme, "options": options} if options else {"template": theme}
@@ -157,7 +250,7 @@ def main() -> int:
         if found:
             package, site = found
             sites[package] = site
-        elif re.search(r'theme\s*=\s*"(madara|mangathemesia)"', build_file.read_text(encoding="utf-8")):
+        else:
             skipped += 1
     if not sites:
         print(f"no sites found under {source}: is it a keiyoushi/extensions-source checkout?", file=sys.stderr)

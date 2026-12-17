@@ -10,12 +10,15 @@
 //! | `manga_path` | The series directory, `manga` by default (`komik`, `series`...). |
 //! | `*_selector` | A site's own CSS selector for one part of a page. |
 //!
+//! Search filters follow Keiyoushi's: status, type, sort order, genres (which can be
+//! excluded), author and year. The genres come from the site's series directory.
+//!
 //! Series and chapter keys are paths on the site, like `/manga/solo-leveling/`.
 
 use noctra_plugin_sdk::prelude::*;
 use noctra_template_kit::{
-    Site, base64_decode, clean_text, encode, image_url, json_string_array_after, labelled, parse_date, parse_status,
-    texts,
+    Site, base64_decode, clean_text, encode, image_url, json_string_array_after, labelled, multi_filter, parse_date,
+    parse_status, select_filter, texts,
 };
 
 const EXAMPLE: &str = "https://example.com";
@@ -61,6 +64,15 @@ impl Source for MangaThemesia {
         self.list(&format!("title={}&page={page}", encode(query.trim())))
     }
 
+    fn filters(&self) -> Result<Vec<Filter>> {
+        let genres = self.get(&self.dir_url()).map(|body| parse_genres(&body)).unwrap_or_default();
+        Ok(filter_list(genres))
+    }
+
+    fn filtered_search(&self, query: &str, page: u32, filters: &Filters) -> Result<MangaPage> {
+        self.list(&search_query(query, page, filters))
+    }
+
     fn details(&self, key: &str) -> Result<MangaDetails> {
         parse_details(&self.site, &self.get(&self.site.url(key))?, key)
     }
@@ -81,11 +93,98 @@ impl MangaThemesia {
         Ok(http::get(url).header("Referer", format!("{}/", self.site.base)).send()?.text().to_owned())
     }
 
-    fn list(&self, query: &str) -> Result<MangaPage> {
+    fn dir_url(&self) -> String {
         let dir = self.site.option("manga_path").unwrap_or("manga").trim_matches('/');
-        let body = self.get(&format!("{}/{dir}/?{query}", self.site.base))?;
+        format!("{}/{dir}/", self.site.base)
+    }
+
+    fn list(&self, query: &str) -> Result<MangaPage> {
+        let body = self.get(&format!("{}?{query}", self.dir_url()))?;
         parse_list(&self.site, &body)
     }
+}
+
+// ---- filters ----------------------------------------------------------------------
+
+pub fn filter_list(genres: Vec<FilterOption>) -> Vec<Filter> {
+    let mut out = vec![
+        select_filter(
+            "sort",
+            "Sort by",
+            &[
+                ("", "Default"),
+                ("popular", "Popular"),
+                ("update", "Latest update"),
+                ("latest", "Latest added"),
+                ("title", "A-Z"),
+                ("titlereverse", "Z-A"),
+            ],
+            Some(""),
+        ),
+        select_filter(
+            "status",
+            "Status",
+            &[
+                ("", "All"),
+                ("ongoing", "Ongoing"),
+                ("completed", "Completed"),
+                ("hiatus", "Hiatus"),
+                ("dropped", "Dropped"),
+            ],
+            Some(""),
+        ),
+        select_filter(
+            "type",
+            "Type",
+            &[("", "All"), ("Manga", "Manga"), ("Manhwa", "Manhwa"), ("Manhua", "Manhua"), ("Comic", "Comic")],
+            Some(""),
+        ),
+    ];
+    if !genres.is_empty() {
+        out.push(multi_filter("genre", "Genres", genres, true));
+    }
+    out.push(Filter::Text { id: "author".into(), name: "Author".into() });
+    out.push(Filter::Text { id: "year".into(), name: "Year".into() });
+    out
+}
+
+/// The genre checkboxes of the series directory's filter form.
+pub fn parse_genres(body: &str) -> Vec<FilterOption> {
+    let doc = Html::parse_document(body);
+    let mut out: Vec<FilterOption> = Vec::new();
+    for li in doc.select_all("ul.genrez li").unwrap_or_default() {
+        let value = li.select_first("input[type=checkbox]").ok().flatten().and_then(|i| i.attr("value"));
+        let name = li.select_first("label").ok().flatten().and_then(clean_text);
+        if let (Some(value), Some(name)) = (value.map(str::trim).filter(|v| !v.is_empty()), name)
+            && !out.iter().any(|o| o.id == value)
+        {
+            out.push(FilterOption::new(value, name));
+        }
+    }
+    out
+}
+
+/// The series directory query for a search with filters.
+pub fn search_query(query: &str, page: u32, filters: &Filters) -> String {
+    let mut params = Vec::new();
+    if !query.trim().is_empty() {
+        params.push(format!("title={}", encode(query.trim())));
+    }
+    params.push(format!("page={page}"));
+    for (id, key) in
+        [("status", "status"), ("type", "type"), ("sort", "order"), ("author", "author"), ("year", "yearx")]
+    {
+        if let Some(value) = filters.get(id) {
+            params.push(format!("{key}={}", encode(value.trim())));
+        }
+    }
+    for genre in filters.included("genre") {
+        params.push(format!("genre%5B%5D={}", encode(genre)));
+    }
+    for genre in filters.excluded("genre") {
+        params.push(format!("genre%5B%5D=-{}", encode(genre)));
+    }
+    params.join("&")
 }
 
 // ---- parsing (plain functions of the page, tested below) -------------------------
@@ -342,5 +441,22 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn filters() {
+        let html = r#"<ul class="genrez"><li><input type="checkbox" value="1"><label>Action</label></li>
+            <li><input type="checkbox" value="7"><label> Romance </label></li></ul>"#;
+        let genres = parse_genres(html);
+        assert_eq!(genres, [FilterOption::new("1", "Action"), FilterOption::new("7", "Romance")]);
+        assert!(filter_list(genres).iter().any(|f| matches!(f, Filter::Multi { can_exclude: true, .. })));
+        let mut chosen =
+            Filters::default().with("status", &["ongoing"]).with("sort", &["popular"]).with("genre", &["1"]);
+        chosen.0.get_mut("genre").unwrap().excluded = vec!["7".into()];
+        assert_eq!(
+            search_query("solo leveling", 2, &chosen),
+            "title=solo+leveling&page=2&status=ongoing&order=popular&genre%5B%5D=1&genre%5B%5D=-7"
+        );
+        assert_eq!(search_query("", 1, &Filters::default()), "page=1");
     }
 }

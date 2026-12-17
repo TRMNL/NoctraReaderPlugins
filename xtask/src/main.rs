@@ -4,7 +4,7 @@
 //! cargo xtask plugins                 build every plugin and recipe, validate, write dist/repo/
 //! cargo xtask smoke <plugin> [query]  run a built plugin (or sources/<id>.json) against the live site
 //! cargo xtask smoke <template> <site URL> [query]
-//!                                     run a template plugin (madara, mangathemesia) against one site
+//!                                     run a template plugin (madara, mangathemesia, zeistmanga, keyoapp, mangahub, wpcomics) against one site
 //! ```
 //!
 //! A plugin is either a Rust crate in plugins/<id>/ or a recipe in
@@ -298,8 +298,24 @@ fn smoke(plugin: &str, site: Option<&str>, query: &str) -> Result<()> {
         println!("  - {} [{}]", m.title, m.key);
     }
 
-    let search: MangaPage = host.call(&p, Request::Search { query: query.into(), page: 1 })?;
+    let search: MangaPage =
+        host.call(&p, Request::Search { query: query.into(), page: 1, filters: Default::default() })?;
     println!("search '{query}': {} items", search.items.len());
+
+    match host.call::<Vec<noctra_plugin_api::Filter>>(&p, Request::Filters) {
+        Ok(filters) => {
+            let names: Vec<String> = filters
+                .iter()
+                .map(|f| match f {
+                    noctra_plugin_api::Filter::Select { name, options, .. }
+                    | noctra_plugin_api::Filter::Multi { name, options, .. } => format!("{name} ({})", options.len()),
+                    noctra_plugin_api::Filter::Text { name, .. } => name.clone(),
+                })
+                .collect();
+            println!("filters: {}", names.join(", "));
+        }
+        Err(e) => println!("filters: none ({e})"),
+    }
 
     let Some(first) = search.items.first().or(popular.items.first()) else {
         return Err("no manga returned".into());
