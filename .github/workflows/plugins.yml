@@ -50,6 +50,9 @@ jobs:
           persist-credentials: false
       - name: List the Keiyoushi sites the templates read
         run: python3 tools/keiyoushi_sites.py .keiyoushi sites/keiyoushi.json
+      - name: Report the Keiyoushi sites no template reads yet
+        run: python3 tools/keiyoushi_report.py .keiyoushi
+        continue-on-error: true
 
       - name: Build and validate the repository
         run: cargo xtask plugins
