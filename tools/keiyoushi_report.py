@@ -30,6 +30,7 @@ def main() -> int:
     top = int(sys.argv[2]) if len(sys.argv) == 3 else 25
 
     per_theme: Counter[str] = Counter()
+    langs: dict[str, Counter[str]] = {}
     readable: Counter[str] = Counter()
     reasons: dict[str, Counter[str]] = {}
     standalone: Counter[str] = Counter()
@@ -44,6 +45,7 @@ def main() -> int:
             continue
         theme = theme.group(1)
         per_theme[theme] += 1
+        langs.setdefault(theme, Counter())[build_file.parent.parent.name] += 1
         if theme not in ks.STRING_OPTIONS:
             continue
         if ks.read_extension(build_file):
@@ -57,8 +59,9 @@ def main() -> int:
 
     print("Themes by size (sites read / sites):")
     for theme, n in per_theme.most_common():
-        mark = "" if theme in ks.STRING_OPTIONS else "   <- no template"
-        print(f"  {theme:24} {readable[theme]:4} / {n:4}{mark}")
+        mark = "" if theme in ks.STRING_OPTIONS else "  no template"
+        lang = " ".join(f"{k}:{v}" for k, v in langs[theme].most_common(4))
+        print(f"  {theme:24} {readable[theme]:4} / {n:4}{mark}  ({lang})")
 
     for theme, counter in sorted(reasons.items(), key=lambda kv: -sum(kv[1].values())):
         print(f"\n{theme}: {sum(counter.values())} left out, by first blocker:")
