@@ -1,0 +1,31 @@
+{
+  "id": "comix",
+  "name": "comix",
+  "version": "1.0.0",
+  "description": "comix: a large manga library with fast updates. Made from a recipe.",
+  "lang": "en",
+  "base_url": "https://comix.li",
+
+  "popular": "/search?type=manga&page={page}",
+  "latest": "/mangas/new?page={page}",
+  "search": "/search?q={query}&page={page}",
+
+  "list": {
+    "item": "div.grid > div",
+    "link": "a[href^='/manga/']",
+    "title": "div.font-black",
+    "cover": "img"
+  },
+  "details": {
+    "title": "h1",
+    "description": "p.text-sm",
+    "genres": "a[href*='genre=']",
+    "status": "label + div"
+  },
+  "chapters": {
+    "item": "#chapters a"
+  },
+  "pages": {
+    "image": "img.js-page"
+  }
+}
