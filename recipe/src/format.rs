@@ -322,7 +322,8 @@ mod tests {
         let r = Recipe::for_site(EXAMPLE, Some(&site)).unwrap();
         assert_eq!((r.id.as_str(), r.base_url.as_str(), r.lang.as_str()), ("made-abc", "https://my.site", "es"));
         assert_eq!(r.list.item, "div.card", "no recipe option: the built-in one");
-        site.options.insert("recipe".into(), r#"{"id":"y","name":"Y","base_url":"https://y.com","theme":"madara"}"#.into());
+        site.options
+            .insert("recipe".into(), r#"{"id":"y","name":"Y","base_url":"https://y.com","theme":"madara"}"#.into());
         let r = Recipe::for_site(EXAMPLE, Some(&site)).unwrap();
         assert_eq!((r.id.as_str(), r.name.as_str()), ("made-abc", "My Site"));
         assert_eq!(r.chapters.item, "li.wp-manga-chapter");
