@@ -1,0 +1,74 @@
+# Do the plugins still build against the newest app? The Plugins workflow builds with
+# the SDK commit pinned in Cargo.lock, so a change to the SDK or core in the app repo
+# (TRMNL/NoctraReader) only shows up here at the next `cargo update`. This workflow
+# moves to the newest commit of the app's `main` and `nightly` branches, without
+# committing anything, and builds, tests and validates every plugin against each.
+#
+# main: must pass. A failure means a plugin breaks with the next `cargo update`.
+# nightly: features on trial in the app. A failure there is an early warning that
+#   something will break when nightly reaches main; it doesn't block pull requests.
+name: App compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 18 * * *" # after the app's nightly build (18:00 UTC)
+
+concurrency:
+  group: app-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Against app ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.app == 'nightly' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [main, nightly]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: app-${{ matrix.app }}
+          workspaces: |
+            .
+            xtask
+
+      - name: Use the newest app ${{ matrix.app }}
+        env:
+          APP_BRANCH: ${{ matrix.app }}
+        run: |
+          sed -i -E 's|(github.com/TRMNL/NoctraReader", branch = )"[^"]+"|\1"'"$APP_BRANCH"'"|' Cargo.toml xtask/Cargo.toml
+          grep -n 'TRMNL/NoctraReader' Cargo.toml xtask/Cargo.toml
+          cargo update -p noctra-plugin-sdk -p noctra-plugin-api
+          cargo update --manifest-path xtask/Cargo.toml -p noctra-core -p noctra-plugin-api
+          app=$(git ls-remote https://github.com/TRMNL/NoctraReader "refs/heads/$APP_BRANCH" | cut -c1-7)
+          echo "Building against TRMNL/NoctraReader $APP_BRANCH at $app" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test
+        run: cargo test
+      - name: Build and validate every plugin
+        id: plugins
+        env:
+          CARGO_TERM_COLOR: never
+        run: |
+          set -o pipefail
+          cargo xtask plugins 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Show build errors on the run page
+        if: failure()
+        env:
+          APP_BRANCH: ${{ matrix.app }}
+        run: |
+          log="$RUNNER_TEMP/build.log"
+          [ -f "$log" ] || exit 0
+          lines=$(grep -E -A6 "^error" "$log" | head -40 || true)
+          [ -n "$lines" ] || lines=$(tail -n 30 "$log")
+          echo "::error title=Plugins don't build against app $APP_BRANCH::$(printf '%s' "$lines" | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"
