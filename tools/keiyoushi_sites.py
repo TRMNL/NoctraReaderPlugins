@@ -172,12 +172,22 @@ def kotlin_unescape(s: str) -> str:
     return s.encode().decode("unicode_escape") if "\\" in s else s
 
 
+# Why the last extension read_extension() looked at was left out (for reports).
+skip_reason = ""
+
+
+def skip(reason: str) -> None:
+    global skip_reason
+    skip_reason = reason
+    return None
+
+
 def read_extension(build_file: Path):
     """Returns (package, site) for a readable extension, else None."""
     build = build_file.read_text(encoding="utf-8")
     theme = THEME.search(build)
     if not theme or theme.group(1) not in STRING_OPTIONS:
-        return None
+        return skip("no template for this theme")
     theme = theme.group(1)
     ext_dir = build_file.parent
     lang, name = ext_dir.parent.name, ext_dir.name
@@ -187,7 +197,7 @@ def read_extension(build_file: Path):
     base = BASE_CLASS.search(kotlin)
     base_name = base.group(1) if base else None
     if base_name not in BASES[theme]:
-        return None
+        return skip(f"base class {base_name}")
     options = dict(BASES[theme][base_name])
 
     for function in FUNCTIONS.findall(kotlin):
@@ -200,7 +210,7 @@ def read_extension(build_file: Path):
         if known and body and body.group(1).strip() == known[0]:
             options[known[1]] = known[2]
             continue
-        return None
+        return skip(f"fun {function}")
     if theme in STRICT_THEMES:
         for member in VALS.findall(kotlin):
             if member in HARMLESS_VALS:
@@ -209,10 +219,10 @@ def read_extension(build_file: Path):
                 continue
             if member in BOOL_OPTIONS.get(theme, {}) and re.search(BOOL_MEMBER.format(name=member), kotlin):
                 continue
-            return None
+            return skip(f"val {member}")
     client = CLIENT_BLOCK.search(kotlin)
     if client and "Interceptor" in client.group(1):
-        return None  # rewrites requests or images in ways a template can't
+        return skip("client interceptor")  # rewrites requests or images in ways a template can't
 
     for member, option in STRING_OPTIONS[theme].items():
         found = re.search(STRING_MEMBER.format(name=member), kotlin)
@@ -231,7 +241,7 @@ def read_extension(build_file: Path):
         if options.pop(flag, None) == "true":
             options["chapter_feed"] = value
     if any(option not in options for option in REQUIRED.get(theme, [])):
-        return None
+        return skip("missing required option")
     if "manga_path" in options:
         options["manga_path"] = options["manga_path"].strip("/")
     return package, {"template": theme, "options": options} if options else {"template": theme}
