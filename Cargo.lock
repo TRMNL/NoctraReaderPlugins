@@ -327,7 +327,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 [[package]]
 name = "noctra-plugin-api"
 version = "0.1.0"
-source = "git+https://github.com/TRMNL/NoctraReader?branch=nightly#3cb6131cae13421ba597450bf1ccab8304962e12"
+source = "git+https://github.com/TRMNL/NoctraReader?branch=main#575a32b832c8f2045005183320053978cf4e231f"
 dependencies = [
  "serde",
 ]
@@ -335,7 +335,7 @@ dependencies = [
 [[package]]
 name = "noctra-plugin-sdk"
 version = "0.1.0"
-source = "git+https://github.com/TRMNL/NoctraReader?branch=nightly#3cb6131cae13421ba597450bf1ccab8304962e12"
+source = "git+https://github.com/TRMNL/NoctraReader?branch=main#575a32b832c8f2045005183320053978cf4e231f"
 dependencies = [
  "noctra-plugin-api",
  "scraper",
