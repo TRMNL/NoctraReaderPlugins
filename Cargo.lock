@@ -262,6 +262,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mangabox"
+version = "1.0.0"
+dependencies = [
+ "noctra-plugin-sdk",
+ "noctra-template-kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mangacatalog"
+version = "1.0.0"
+dependencies = [
+ "noctra-plugin-sdk",
+ "noctra-template-kit",
+ "serde_json",
+]
+
+[[package]]
 name = "mangahub"
 version = "1.0.0"
 dependencies = [

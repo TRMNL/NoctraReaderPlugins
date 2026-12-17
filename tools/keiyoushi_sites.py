@@ -3,7 +3,8 @@
 
 Keiyoushi (github.com/keiyoushi/extensions-source) builds many of its extensions on
 shared site themes. For the themes Noctra has a template plugin for (Madara,
-MangaThemesia, ZeistManga, Keyoapp, MangaHub and WPComics), this reads each extension's build file and Kotlin source and writes
+MangaThemesia, ZeistManga, Keyoapp, MangaHub, WPComics, MangaBox and Manga Catalog),
+this reads each extension's build file and Kotlin source and writes
 `sites/keiyoushi.json`: package name -> template id and the site's own settings
 (selectors, URL paths, how it loads chapters). The app matches that file against
 the Keiyoushi list the user adds, so those sites become sources.
@@ -108,6 +109,9 @@ STRING_OPTIONS = {
         "mangaUrlDirectory": "manga_path",
         "gmtOffset": "gmt_offset",
     },
+    # These two take their options from code: see THEME_OPTIONS.
+    "mangabox": {},
+    "mangacatalog": {},
 }
 
 # Kotlin Boolean member -> option name, per theme.
@@ -126,7 +130,7 @@ BOOL_OPTIONS = {
 # Themes whose `override val`s are checked too: a member the template doesn't read
 # changes how the site works, so such sites are left out. (Madara and MangaThemesia
 # predate this check and keep their own rules.)
-STRICT_THEMES = {"zeistmanga", "keyoapp", "mangahub", "wpcomics"}
+STRICT_THEMES = {"zeistmanga", "keyoapp", "mangahub", "wpcomics", "mangabox", "mangacatalog"}
 
 # Members of the strict themes that don't change how pages are read.
 HARMLESS_VALS = {
@@ -138,6 +142,19 @@ HARMLESS_VALS = {
     "supportRelatedMangasBySearch",
     "supportsRelatedMangas",
 }
+
+# Per theme: members the template copes with (read by THEME_OPTIONS, or done the
+# template's way already), so overriding them doesn't leave a site out.
+THEME_HARMLESS = {
+    # Mangabat and Manganato only add a "migrate" message for old addresses; the
+    # template derives Mangakakalot's slugs from titles the same way it does.
+    "mangabox": {"mirrorLegacyMap", "getMangaUrl", "computeMangaSlug"},
+    # The template reads both Manga Catalog layouts (see mangacatalog_options).
+    "mangacatalog": {"sourceList", "mangaDetailsParse", "chapterListSelector", "chapterFromElement", "pageListParse"},
+}
+
+# Interceptors of a theme's own base class, which a template doesn't need.
+BASE_INTERCEPTORS = {"mangabox": {"mergeImagesInterceptor", "useAltCdnInterceptor"}}
 
 # Overridden functions that set a known option: name -> (literal body, option, value).
 FUNCTION_OPTIONS = {
@@ -155,6 +172,8 @@ BASES = {
     "keyoapp": {"Keyoapp": {"variant": "classic"}, "KeyoappV2": {"variant": "v2"}},
     "mangahub": {"MangaHub": {}},
     "wpcomics": {"WPComics": {}},
+    "mangabox": {"MangaBox": {}},
+    "mangacatalog": {"MangaCatalog": {}},
 }
 
 THEME = re.compile(r'\btheme\s*=\s*"(\w+)"')
@@ -166,6 +185,49 @@ BOOL_MEMBER = r"override\s+val\s+{name}\s*(?::\s*Boolean\s*)?(?:get\(\)\s*)?=\s*
 FUNCTIONS = re.compile(r"override\s+(?:suspend\s+)?fun\s+(?:[\w.<>?]+\.)?(\w+)\s*\(")
 BASE_CLASS = re.compile(r"(?:class|object)\s+\w+[^{]*?:\s*(\w+)\s*\(")
 CLIENT_BLOCK = re.compile(r"override\s+fun\s+configureClient\s*\([^)]*\)[^{=]*[{=]([\s\S]*?)(?:\n    }|\n\n)")
+
+
+FIRST_URL = re.compile(r'"(https?://[^"]+)"')
+LEGACY_ENTRY = r'"{url}"\s+to\s+(true|false)'
+CATALOG_ENTRY = re.compile(
+    r'(?:Pair\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*|"((?:[^"\\]|\\.)*)"\s+to\s+)"\$baseUrl(/[^"]*)"'
+)
+CATALOG_BARE = re.compile(r'(?:Pair\(\s*"[^"]*"\s*,\s*|"[^"]*"\s+to\s+)baseUrl\b')
+CATALOG_CHAPTERS = re.compile(r'override\s+fun\s+chapterListSelector\s*\(\s*\)\s*(?::\s*String\s*)?=\s*"([^"]*)"')
+CATALOG_PAGES = re.compile(r"override\s+fun\s+pageListParse[\s\S]*?(?:\n    }|\n\n)")
+# chapterListSelector values whose rows the template reads.
+CATALOG_CHAPTER_LISTS = {"div.w-full > div.bg-bg-secondary > div.grid", "div.w-full div.grid div.col-span-4", "tbody > tr"}
+
+
+def mangabox_options(build: str, kotlin: str):
+    """`legacy` when the site's default address is still on MangaBox's older design."""
+    first = FIRST_URL.search(build[build.find("source") :])
+    if not first:
+        return "no address"
+    legacy = re.search(LEGACY_ENTRY.format(url=re.escape(first.group(1))), kotlin)
+    return {"legacy": "true"} if legacy and legacy.group(1) == "true" else {}
+
+
+def mangacatalog_options(build: str, kotlin: str):
+    """`series`: the site's series, as JSON `[name, path]` pairs."""
+    kotlin = re.sub(r"^\s*//.*$", "", kotlin, flags=re.M)  # series left commented out
+    chapters = CATALOG_CHAPTERS.search(kotlin)
+    if "chapterListSelector" in kotlin and (not chapters or chapters.group(1) not in CATALOG_CHAPTER_LISTS):
+        return "fun chapterListSelector"  # chapters the template can't find
+    pages = CATALOG_PAGES.search(kotlin)
+    if pages and "pages__img" not in pages.group(0) and "js-page" not in pages.group(0):
+        return "fun pageListParse"  # images somewhere else on the page
+    if CATALOG_BARE.search(kotlin):
+        return "series at the site's own address"
+    series = [[kotlin_unescape(a or b), path] for a, b, path in CATALOG_ENTRY.findall(kotlin)]
+    if not series:
+        return "no series"
+    return {"series": json.dumps(series, ensure_ascii=False, separators=(",", ":"))}
+
+
+# Themes whose options come from code rather than from string members: each returns
+# the options, or why the site is left out.
+THEME_OPTIONS = {"mangabox": mangabox_options, "mangacatalog": mangacatalog_options}
 
 
 def kotlin_unescape(s: str) -> str:
@@ -200,8 +262,9 @@ def read_extension(build_file: Path):
         return skip(f"base class {base_name}")
     options = dict(BASES[theme][base_name])
 
+    harmless = THEME_HARMLESS.get(theme, set())
     for function in FUNCTIONS.findall(kotlin):
-        if function in HARMLESS_FUNCTIONS:
+        if function in HARMLESS_FUNCTIONS or function in harmless:
             continue
         if function in STRING_OPTIONS[theme] and re.search(STRING_MEMBER.format(name=function), kotlin):
             continue
@@ -213,7 +276,7 @@ def read_extension(build_file: Path):
         return skip(f"fun {function}")
     if theme in STRICT_THEMES:
         for member in VALS.findall(kotlin):
-            if member in HARMLESS_VALS:
+            if member in HARMLESS_VALS or member in harmless:
                 continue
             if member in STRING_OPTIONS[theme] and re.search(STRING_MEMBER.format(name=member), kotlin):
                 continue
@@ -221,8 +284,17 @@ def read_extension(build_file: Path):
                 continue
             return skip(f"val {member}")
     client = CLIENT_BLOCK.search(kotlin)
-    if client and "Interceptor" in client.group(1):
-        return skip("client interceptor")  # rewrites requests or images in ways a template can't
+    if client:
+        block = client.group(1)
+        for own in BASE_INTERCEPTORS.get(theme, ()):
+            block = block.replace(f"::{own}", "")
+        if "Interceptor" in block:
+            return skip("client interceptor")  # rewrites requests or images in ways a template can't
+    if theme in THEME_OPTIONS:
+        extra = THEME_OPTIONS[theme](build, kotlin)
+        if isinstance(extra, str):
+            return skip(extra)
+        options.update(extra)
 
     for member, option in STRING_OPTIONS[theme].items():
         found = re.search(STRING_MEMBER.format(name=member), kotlin)

@@ -4,8 +4,12 @@
 //! cargo xtask plugins                 build every plugin and recipe, validate, write dist/repo/
 //! cargo xtask smoke <plugin> [query]  run a built plugin (or sources/<id>.json) against the live site
 //! cargo xtask smoke <template> <site URL> [query]
-//!                                     run a template plugin (madara, mangathemesia, zeistmanga, keyoapp, mangahub, wpcomics) against one site
+//!                                     run a template plugin (madara, mangathemesia, zeistmanga, keyoapp, mangahub, wpcomics,
+//!                                     mangabox, mangacatalog) against one site
 //! ```
+//!
+//! For a template, `NOCTRA_SITE_OPTIONS` can hold the site's options as a JSON object,
+//! as in sites/keiyoushi.json (`{"legacy": "true"}`).
 //!
 //! A plugin is either a Rust crate in plugins/<id>/ or a recipe in
 //! sources/<id>.json, which is built by compiling the recipe/ engine with it.
@@ -165,7 +169,11 @@ fn plugin_crates() -> Result<Vec<(String, PathBuf)>> {
 /// A site for trying a template plugin: `url`, or a placeholder for validation.
 fn site_for(url: Option<&str>) -> SiteConfig {
     let base_url = url.unwrap_or("https://example.com").trim_end_matches('/').to_owned();
-    SiteConfig { id: "site".into(), name: base_url.clone(), base_url, lang: "en".into(), ..Default::default() }
+    let options = url
+        .and_then(|_| std::env::var("NOCTRA_SITE_OPTIONS").ok())
+        .map(|json| serde_json::from_str(&json).expect("NOCTRA_SITE_OPTIONS must be a JSON object of strings"))
+        .unwrap_or_default();
+    SiteConfig { id: "site".into(), name: base_url.clone(), base_url, lang: "en".into(), options, ..Default::default() }
 }
 
 fn is_template(crate_dir: &Path) -> bool {

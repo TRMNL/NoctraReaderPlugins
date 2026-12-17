@@ -21,13 +21,15 @@ There are two ways to add a site:
 | `keyoapp` | Every site on Keyoapp (classic and v2 layouts) | Any | Template |
 | `mangahub` | MangaHub and its mirrors | English | Template |
 | `wpcomics` | Every site on the WPComics theme (NetTruyen and others) | Any | Template |
+| `mangabox` | Mangakakalot, Manganato, Mangabat and their mirrors | English | Template |
+| `mangacatalog` | Manga Catalog's one-series sites (Read Berserk, Read One Piece and others) | English | Template |
 
 ## Templates and Keiyoushi
 
 A **template** is one reader for every site built on a common site theme. It isn't
 a source by itself: when someone adds a Mihon extension list such as
 `github.com/keiyoushi/extensions` in the app, every Keiyoushi site built on Madara,
-MangaThemesia, ZeistManga, Keyoapp, MangaHub or WPComics installs as a copy of the template, which gets the site's address and
+MangaThemesia, ZeistManga, Keyoapp, MangaHub, WPComics, MangaBox or Manga Catalog installs as a copy of the template, which gets the site's address and
 settings from the app (`noctra_plugin_sdk::site()`). Noctra never runs Keiyoushi's own
 code.
 
@@ -40,6 +42,7 @@ Keiyoushi. A template crate says `template = true` under `[package.metadata.noct
 ```
 python3 tools/keiyoushi_sites.py ../extensions-source sites/keiyoushi.json
 cargo xtask smoke madara https://manhuaus.com "solo"   # a template against one site
+NOCTRA_SITE_OPTIONS='{"legacy":"true"}' cargo xtask smoke mangabox https://www.mangabats.com "solo"
 ```
 
 ## Layout
