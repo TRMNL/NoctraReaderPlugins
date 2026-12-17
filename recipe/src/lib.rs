@@ -2,7 +2,9 @@
 //! addresses and the CSS selectors for its series, chapters and pages.
 //!
 //! `cargo xtask plugins` builds this crate once per file in `sources/`, so
-//! each recipe becomes its own ordinary plugin. Parsing is plain functions of
+//! each recipe becomes its own ordinary plugin, and once more as the `recipe`
+//! template, which runs recipes made in the app: each installed copy gets its
+//! recipe from the app through `noctra_plugin_sdk::site()`. Parsing is plain functions of
 //! the page HTML, tested below without a network.
 
 pub mod format;
@@ -16,8 +18,12 @@ const RECIPE_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/recipe.json"))
 
 fn recipe() -> &'static Recipe {
     static RECIPE: OnceLock<Recipe> = OnceLock::new();
-    // The build checks the recipe before packaging, so this cannot fail in a published plugin.
-    RECIPE.get_or_init(|| Recipe::parse(RECIPE_JSON).unwrap_or_else(|e| panic!("invalid recipe: {e}")))
+    // The build checks built-in recipes and the app checks the ones it makes before
+    // installing them, so this cannot fail in a published plugin.
+    RECIPE.get_or_init(|| {
+        let site = noctra_plugin_sdk::site();
+        Recipe::for_site(RECIPE_JSON, site.as_ref()).unwrap_or_else(|e| panic!("invalid recipe: {e}"))
+    })
 }
 
 pub struct RecipeSource;
@@ -468,6 +474,37 @@ mod tests {
         assert_eq!(ch[1].uploaded_at, Some(days_from_civil(2026, 12, 5) * 86_400));
         assert_eq!(ch[2].title.as_deref(), Some("Extra"));
         assert_eq!(ch[2].number, Some(200.0));
+    }
+
+    /// A recipe as the app's plugin maker writes it (NoctraReader core, plugins/maker.rs),
+    /// on the pages its tests learn from: the two must keep agreeing.
+    #[test]
+    fn made_in_the_app() {
+        let r = Recipe::parse(
+            r##"{"id":"made-moonlit-example","name":"Moonlit Comics","version":"1.0.0",
+                "description":"Made in Noctra for moonlit.example","lang":"en","base_url":"https://moonlit.example",
+                "popular":"/series?page={page}","search":"/find?keyword={query}&page={page}",
+                "list":{"item":"div.grid div.card","link":"a.cover","title":"h3.name","next_page":"a[rel=next]"},
+                "chapters":{"item":"#chapters li.row","link":"a"},"pages":{"image":"div.reader img"}}"##,
+        )
+        .unwrap();
+        let results = r#"<div class="grid">
+            <div class="card"><a class="cover" href="/series/blue-moon"><img src="/c/1.jpg" alt="Blue Moon"></a>
+              <a href="/genre/action">Action</a><h3 class="name">Blue Moon</h3></div>
+            <div class="card"><a class="cover" href="/series/red-sun"><img src="/c/2.jpg"></a><h3 class="name">Red Sun</h3></div>
+            </div><a rel="next" href="?page=2">Next</a>"#;
+        let list = parse_list(&r, results, 1).unwrap();
+        assert_eq!(list.items.len(), 2);
+        assert_eq!((list.items[0].key.as_str(), list.items[0].title.as_str()), ("/series/blue-moon", "Blue Moon"));
+        assert!(list.has_next);
+        let series = r#"<h1>Blue Moon</h1><a href="/series/blue-moon/chapter-1">Read first</a><ul id="chapters">
+            <li class="row"><a href="/series/blue-moon/chapter-2">Chapter 2</a></li>
+            <li class="row"><a href="/series/blue-moon/chapter-1">Chapter 1</a></li></ul>"#;
+        let chapters = parse_chapters(&r, series, 0).unwrap();
+        assert_eq!(chapters.len(), 2);
+        assert_eq!(chapters[0].number, Some(2.0));
+        let chapter = r#"<div class="reader"><img data-src="/p/1.webp"><img data-src="/p/2.webp"></div>"#;
+        assert_eq!(parse_pages(&r, chapter).unwrap()[1].url, "https://moonlit.example/p/2.webp");
     }
 
     #[test]

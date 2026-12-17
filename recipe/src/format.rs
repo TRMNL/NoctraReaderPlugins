@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 pub struct Recipe {
     pub id: String,
     pub name: String,
+    #[serde(default = "first_version")]
     pub version: String,
     #[serde(default)]
     pub description: String,
@@ -37,6 +38,34 @@ pub struct Recipe {
 
 fn english() -> String {
     "en".into()
+}
+
+fn first_version() -> String {
+    "1.0.0".into()
+}
+
+/// Site themes a recipe can name with `"theme"`: the theme's addresses and selectors,
+/// which the recipe's own fields override.
+pub const THEMES: &[(&str, &str)] = &[
+    ("madara", include_str!("../themes/madara.json")),
+    ("mangathemesia", include_str!("../themes/mangathemesia.json")),
+];
+
+/// Lays `over` on top of `base`: objects merge key by key, anything else replaces.
+fn merge(base: &mut serde_json::Value, over: serde_json::Value) {
+    match (base, over) {
+        (serde_json::Value::Object(base), serde_json::Value::Object(over)) => {
+            for (key, value) in over {
+                match base.get_mut(&key) {
+                    Some(slot) => merge(slot, value),
+                    None => {
+                        base.insert(key, value);
+                    }
+                }
+            }
+        }
+        (base, over) => *base = over,
+    }
 }
 
 /// A series grid (popular, latest, search results).
@@ -134,8 +163,43 @@ impl Pick {
 impl Recipe {
     /// Parses and checks a recipe, explaining the first mistake found.
     pub fn parse(json: &str) -> Result<Self, String> {
-        let recipe: Recipe = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        let mut value: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        if let Some(theme) = value.as_object_mut().and_then(|o| o.remove("theme")) {
+            let name = theme.as_str().unwrap_or_default();
+            let Some((_, preset)) = THEMES.iter().find(|(n, _)| *n == name) else {
+                let known: Vec<_> = THEMES.iter().map(|(n, _)| *n).collect();
+                return Err(format!("theme \"{name}\" is not one of {}", known.join(", ")));
+            };
+            let mut base: serde_json::Value = serde_json::from_str(preset).map_err(|e| e.to_string())?;
+            merge(&mut base, value);
+            value = base;
+        }
+        let recipe: Recipe = serde_json::from_value(value).map_err(|e| e.to_string())?;
         recipe.check()?;
+        Ok(recipe)
+    }
+
+    /// The recipe a plugin runs. A copy installed by the app for one site gets its recipe
+    /// from the site's `recipe` option, made in the app; the site's id, name, address
+    /// and language win over the recipe's. Otherwise the recipe built into the plugin.
+    pub fn for_site(built_in: &str, site: Option<&noctra_plugin_sdk::SiteConfig>) -> Result<Self, String> {
+        let json = site.and_then(|s| s.options.get("recipe")).map_or(built_in, String::as_str);
+        let mut recipe = Self::parse(json)?;
+        if let Some(site) = site {
+            // A copy's version is the engine's, so it updates when the template does.
+            recipe.version = Self::parse(built_in)?.version;
+            recipe.id.clone_from(&site.id);
+            if !site.name.is_empty() {
+                recipe.name.clone_from(&site.name);
+            }
+            if !site.base_url.is_empty() {
+                recipe.base_url = site.base_url.trim_end_matches('/').to_owned();
+            }
+            if !site.lang.is_empty() {
+                recipe.lang.clone_from(&site.lang);
+            }
+            recipe.nsfw |= site.nsfw;
+        }
         Ok(recipe)
     }
 
@@ -224,6 +288,45 @@ mod tests {
         let r = Recipe::parse(EXAMPLE).unwrap();
         assert_eq!(r.id, "example");
         assert_eq!(r.lang, "en");
+    }
+
+    #[test]
+    fn themes_fill_in_everything() {
+        let r = Recipe::parse(r#"{"id":"x","name":"X","base_url":"https://x.com","theme":"madara"}"#).unwrap();
+        assert_eq!(r.version, "1.0.0");
+        assert_eq!(r.chapters.item, "li.wp-manga-chapter");
+        assert!(r.chapters.post);
+        let r = Recipe::parse(
+            r##"{"id":"x","name":"X","base_url":"https://x.com","theme":"mangathemesia","chapters":{"date":"i"}}"##,
+        )
+        .unwrap();
+        assert_eq!(r.chapters.item, "#chapterlist li", "the theme's other chapter fields stay");
+        assert_eq!(r.chapters.date.as_deref(), Some("i"));
+        for (name, _) in THEMES {
+            let json = format!(r#"{{"id":"x","name":"X","base_url":"https://x.com","theme":"{name}"}}"#);
+            Recipe::parse(&json).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+        let err = Recipe::parse(r#"{"id":"x","name":"X","base_url":"https://x.com","theme":"nope"}"#).unwrap_err();
+        assert!(err.contains("madara"), "{err}");
+    }
+
+    #[test]
+    fn the_app_supplies_the_recipe() {
+        let mut site = noctra_plugin_sdk::SiteConfig {
+            id: "made-abc".into(),
+            name: "My Site".into(),
+            base_url: "https://my.site/".into(),
+            lang: "es".into(),
+            ..Default::default()
+        };
+        let r = Recipe::for_site(EXAMPLE, Some(&site)).unwrap();
+        assert_eq!((r.id.as_str(), r.base_url.as_str(), r.lang.as_str()), ("made-abc", "https://my.site", "es"));
+        assert_eq!(r.list.item, "div.card", "no recipe option: the built-in one");
+        site.options.insert("recipe".into(), r#"{"id":"y","name":"Y","base_url":"https://y.com","theme":"madara"}"#.into());
+        let r = Recipe::for_site(EXAMPLE, Some(&site)).unwrap();
+        assert_eq!((r.id.as_str(), r.name.as_str()), ("made-abc", "My Site"));
+        assert_eq!(r.chapters.item, "li.wp-manga-chapter");
+        assert_eq!(Recipe::for_site(EXAMPLE, None).unwrap().id, "example");
     }
 
     #[test]

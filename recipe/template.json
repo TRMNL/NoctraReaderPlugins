@@ -1,0 +1,8 @@
+{
+  "id": "recipe",
+  "name": "Recipe",
+  "version": "1.0.0",
+  "description": "Runs plugins made in the app: each copy gets its recipe from the app.",
+  "base_url": "https://example.com",
+  "theme": "mangathemesia"
+}

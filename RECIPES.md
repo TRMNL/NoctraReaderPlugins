@@ -1,5 +1,23 @@
 # Make a source in 10 minutes (no code)
 
+**Easiest of all: make it in the app.** In Noctra, open Browse > Plugins, tap
+**Make a plugin** and type the site's address. If the site uses a design Noctra knows,
+that's it. Otherwise type the name of one manga on the site and the app writes the
+recipe for you, tries it, and adds it. Share it from the plugin list with the share
+button. A recipe made in the app runs on the `recipe` template that this repository
+publishes, so it needs no pull request.
+
+The rest of this page is for writing a recipe by hand, to add it here for everyone.
+
+**Shortcut for common designs.** For a site on the Madara or MangaThemesia WordPress
+themes, a recipe can name the theme and leave out everything else:
+
+```json
+{ "id": "mysite", "name": "My Site", "base_url": "https://mysite.com", "theme": "madara" }
+```
+
+Any field you do write replaces the theme's. `version` defaults to `1.0.0`.
+
 A **recipe** is one JSON file that tells Noctra where a site keeps its series
 list, series info, chapters and page images. You don't need Rust or anything
 else installed: add the file to `sources/`, open a pull request, and the

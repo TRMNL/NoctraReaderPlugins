@@ -22,6 +22,7 @@ There are two ways to add a site:
 | `mangahub` | MangaHub and its mirrors | English | Template |
 | `wpcomics` | Every site on the WPComics theme (NetTruyen and others) | Any | Template |
 | `mangabox` | Mangakakalot, Manganato, Mangabat and their mirrors | English | Template |
+| `recipe` | Plugins made in the app with Make a plugin | Any | Template |
 | `mangacatalog` | Manga Catalog's one-series sites (Read Berserk, Read One Piece and others) | English | Template |
 | `kingofshojo` | kingofshojo.com | English | Recipe (MangaThemesia) |
 | `mangaread` | mangaread.org | English | Recipe (Madara) |

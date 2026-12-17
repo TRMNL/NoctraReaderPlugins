@@ -114,12 +114,16 @@ fn cargo_build_plugins() -> Result<PathBuf> {
     Ok(root.join("target/wasm32-unknown-unknown/release"))
 }
 
+/// The recipe engine's template build: runs the recipes people make in the app.
+const RECIPE_TEMPLATE: &str = "recipe/template.json";
+
 /// Checks a recipe and builds the engine with it embedded; returns the .wasm bytes.
 fn build_recipe(path: &Path) -> Result<Vec<u8>> {
     let name = path.display();
     let json = std::fs::read_to_string(path).map_err(|e| format!("{name}: {e}"))?;
     let recipe = noctra_recipe::format::Recipe::parse(&json).map_err(|e| format!("{name}: {e}"))?;
-    if path.file_stem().and_then(|s| s.to_str()) != Some(recipe.id.as_str()) {
+    let is_template = path == root().join(RECIPE_TEMPLATE);
+    if !is_template && path.file_stem().and_then(|s| s.to_str()) != Some(recipe.id.as_str()) {
         return Err(format!("{name}: the file must be named {}.json, after its id", recipe.id));
     }
     let root = root();
@@ -214,6 +218,14 @@ fn build_plugins() -> Result<()> {
         let recipe = noctra_recipe::format::Recipe::parse(&json)?;
         let description = Some(recipe.description).filter(|d| !d.is_empty());
         built.push((path.display().to_string(), wasm, path.with_extension("png"), description, false));
+    }
+    // The recipe engine once more, as the template that runs plugins made in the app.
+    {
+        let path = root().join(RECIPE_TEMPLATE);
+        let wasm = build_recipe(&path)?;
+        let json = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let description = Some(noctra_recipe::format::Recipe::parse(&json)?.description);
+        built.push((RECIPE_TEMPLATE.into(), wasm, root().join("recipe/icon.png"), description, true));
     }
 
     for (what, wasm, icon, description, template) in built {
