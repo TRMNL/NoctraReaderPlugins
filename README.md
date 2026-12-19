@@ -14,6 +14,8 @@ There are two ways to add a site:
 | Plugin | Site | Language | Kind |
 |---|---|---|---|
 | `asurascans` | asurascans.com | English | Rust |
+| `mangadex` | mangadex.org (through its public API) | English | Rust |
+| `mangapark` | mangapark.net (through its GraphQL API) | English | Rust |
 | `mangapill` | mangapill.com | English | Recipe |
 | `madara` | Every site on the Madara theme | Any | Template |
 | `mangathemesia` | Every site on the MangaThemesia theme | Any | Template |
@@ -26,6 +28,7 @@ There are two ways to add a site:
 | `kingofshojo` | kingofshojo.com | English | Recipe (MangaThemesia) |
 | `mangaread` | mangaread.org | English | Recipe (Madara) |
 | `mangakatana` | mangakatana.com | English | Recipe |
+| `manhuaus` | manhuaus.com | English | Recipe (Madara) |
 
 ## Templates and Keiyoushi
 

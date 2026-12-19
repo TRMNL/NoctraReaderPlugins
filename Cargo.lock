@@ -67,13 +67,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "comix"
-version = "1.0.1"
-dependencies = [
- "noctra-plugin-sdk",
-]
-
-[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -288,12 +281,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "mangadex"
+version = "1.0.0"
+dependencies = [
+ "noctra-plugin-sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mangahub"
 version = "1.0.0"
 dependencies = [
  "aes-gcm",
  "noctra-plugin-sdk",
  "noctra-template-kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mangapark"
+version = "1.0.0"
+dependencies = [
+ "noctra-plugin-sdk",
  "serde",
  "serde_json",
 ]
