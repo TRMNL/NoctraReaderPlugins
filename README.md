@@ -14,6 +14,7 @@ There are two ways to add a site:
 | Plugin | Site | Language | Kind |
 |---|---|---|---|
 | `asurascans` | asurascans.com | English | Rust |
+| `vortexscans` | vortexscans.org | English | Rust |
 | `mangapill` | mangapill.com | English | Recipe |
 | `madara` | Every site on the Madara theme | Any | Template |
 | `mangathemesia` | Every site on the MangaThemesia theme | Any | Template |
