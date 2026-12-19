@@ -14,6 +14,7 @@ There are two ways to add a site:
 | Plugin | Site | Language | Kind |
 |---|---|---|---|
 | `asurascans` | asurascans.com | English | Rust |
+| `vortexscans` | vortexscans.org | English | Rust |
 | `mangadex` | mangadex.org (through its public API) | English | Rust |
 | `mangapark` | mangapark.net (through its GraphQL API) | English | Rust |
 | `mangapill` | mangapill.com | English | Recipe |
