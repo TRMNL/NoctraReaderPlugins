@@ -7,7 +7,10 @@
 //! * `GET /api/post?postSlug=<slug>` is one series with its chapters.
 //! * `GET /api/chapters?postId=<id>` is the full chapter list, for series whose
 //!   `post` response holds fewer chapters than `totalChapterCount`.
-//! * `GET /api/chapter?chapterId=<id>` is one chapter with its page images.
+//! * `/series/<slug>/<chapter>` is a chapter's web page, with its page images as
+//!   `img[data-reader-page-image]` (December 2026: `/api/chapter` now needs sign-in).
+//! * `GET /api/chapter?chapterId=<id>` is one chapter with its page images, used
+//!   only when the web page has none, to tell locked chapters apart.
 //! * `GET /api/genres` lists the genres for the search filter.
 //!
 //! The site also hosts novels, some listed as comics; they are left out, because
@@ -98,10 +101,21 @@ impl Source for VortexScans {
     }
 
     fn pages(&self, chapter_key: &str) -> Result<Vec<PageEntry>> {
+        // The site now renders the pages into the chapter's web page, and the
+        // `/api/chapter` endpoint answers 401 to readers who aren't signed in.
+        let path = chapter_key.split('#').next().unwrap_or(chapter_key);
+        let res = http::get(absolute_url(BASE, path)).header("Referer", format!("{BASE}/")).send()?;
+        let pages = parse_html_pages(res.text());
+        if !pages.is_empty() {
+            return Ok(pages);
+        }
+        // No images in the page: ask the API, which says when a chapter is locked.
         let id = chapter_id(chapter_key)
-            .ok_or_else(|| PluginError::parse("chapter id missing: refresh the chapter list"))?;
-        let res = api_get(&format!("{API}/api/chapter?chapterId={id}"))?;
-        parse_pages(res.text())
+            .ok_or_else(|| PluginError::parse("no page images found: refresh the chapter list"))?;
+        match api_get(&format!("{API}/api/chapter?chapterId={id}")) {
+            Ok(res) => parse_pages(res.text()),
+            Err(_) => Err(PluginError::parse("no page images found on the chapter page")),
+        }
     }
 }
 
@@ -477,6 +491,32 @@ pub fn parse_pages(body: &str) -> Result<Vec<PageEntry>> {
         .collect())
 }
 
+/// Page images from the chapter's web page, in page order.
+pub fn parse_html_pages(body: &str) -> Vec<PageEntry> {
+    let doc = Html::parse_document(body);
+    let Ok(imgs) = doc.select_all("img[data-reader-page-image], .comic-images-wrapper img") else {
+        return Vec::new();
+    };
+    let mut urls: Vec<String> = Vec::new();
+    for img in imgs {
+        let src = ["src", "data-src", "data-lazy-src"]
+            .iter()
+            .filter_map(|a| img.attr(a))
+            .map(str::trim)
+            .find(|s| !s.is_empty() && !s.starts_with("data:"));
+        if let Some(src) = src {
+            let url = absolute_url(BASE, src).replace(' ', "%20");
+            if !urls.contains(&url) {
+                urls.push(url);
+            }
+        }
+    }
+    urls.into_iter()
+        .enumerate()
+        .map(|(i, url)| PageEntry { index: i as u32, url, headers: vec![("Referer".into(), format!("{BASE}/"))] })
+        .collect()
+}
+
 /// `/series/<slug>` (or a full series or chapter URL) to `<slug>`.
 fn series_slug(key: &str) -> Option<&str> {
     let path = key.split(['#', '?']).next()?;
@@ -715,6 +755,29 @@ mod tests {
         );
         assert_eq!(pages[2].index, 2);
         assert_eq!(pages[0].headers, [("Referer".to_owned(), "https://vortexscans.org/".to_owned())]);
+    }
+
+    #[test]
+    fn pages_from_chapter_html() {
+        let html = r#"<html><body><header><img src="/logo.png"></header>
+          <div class="comic-images-wrapper">
+            <img data-reader-page-image="" src="https://storage.vortexscans.org/upload/series/w/1/01.webp" alt="1">
+            <img data-reader-page-image="" src="data:image/gif;base64,R0" data-src="https://storage.vortexscans.org/upload/series/w/1/02 b.webp">
+            <img src="https://storage.vortexscans.org/upload/series/w/1/03.webp">
+            <img data-reader-page-image="" src="https://storage.vortexscans.org/upload/series/w/1/01.webp">
+          </div></body></html>"#;
+        let pages = parse_html_pages(html);
+        let urls: Vec<_> = pages.iter().map(|p| p.url.as_str()).collect();
+        assert_eq!(
+            urls,
+            [
+                "https://storage.vortexscans.org/upload/series/w/1/01.webp",
+                "https://storage.vortexscans.org/upload/series/w/1/02%20b.webp",
+                "https://storage.vortexscans.org/upload/series/w/1/03.webp",
+            ]
+        );
+        assert_eq!(pages[2].index, 2);
+        assert!(parse_html_pages("<html><img src='/logo.png'></html>").is_empty());
     }
 
     #[test]
