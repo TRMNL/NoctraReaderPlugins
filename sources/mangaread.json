@@ -1,7 +1,7 @@
 {
   "id": "mangaread",
   "name": "MangaRead",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MangaRead: manga, manhwa and manhua.",
   "lang": "en",
   "base_url": "https://www.mangaread.org",

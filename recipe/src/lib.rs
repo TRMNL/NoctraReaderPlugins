@@ -87,9 +87,15 @@ fn post(r: &Recipe, url: &str) -> Result<String> {
     send(r, http::post(url, "").header("X-Requested-With", "XMLHttpRequest"))
 }
 
+/// The site's address as a browser sends it, ending in "/". Some sites (MangaRead)
+/// answer image requests with a banner when the slash is missing.
+fn referer(r: &Recipe) -> String {
+    format!("{}/", r.base_url.trim_end_matches('/'))
+}
+
 fn send(r: &Recipe, mut req: http::RequestBuilder) -> Result<String> {
     if !r.headers.keys().any(|k| k.eq_ignore_ascii_case("referer")) {
-        req = req.header("Referer", r.base_url.clone());
+        req = req.header("Referer", referer(r));
     }
     for (name, value) in &r.headers {
         req = req.header(name.clone(), value.clone());
@@ -320,11 +326,11 @@ pub fn parse_pages(r: &Recipe, body: &str) -> Result<Vec<PageEntry>> {
     if urls.is_empty() {
         return Err(PluginError::parse("no page images found (check pages.image)"));
     }
-    let referer = vec![("Referer".to_owned(), r.base_url.clone())];
+    let headers = vec![("Referer".to_owned(), referer(r))];
     Ok(urls
         .into_iter()
         .enumerate()
-        .map(|(i, url)| PageEntry { index: i as u32, url, headers: referer.clone() })
+        .map(|(i, url)| PageEntry { index: i as u32, url, headers: headers.clone() })
         .collect())
 }
 
@@ -478,6 +484,7 @@ mod tests {
             p.iter().map(|p| p.url.as_str()).collect::<Vec<_>>(),
             ["https://example.com/p/1.jpg", "https://cdn.example.com/2.jpg"]
         );
+        assert_eq!(p[0].headers, [("Referer".to_owned(), "https://example.com/".to_owned())]);
         assert!(parse_pages(&example(), "<p>nothing</p>").is_err());
     }
 

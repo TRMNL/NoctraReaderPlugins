@@ -18,7 +18,7 @@ pub struct Recipe {
     #[serde(default)]
     pub nsfw: bool,
     pub base_url: String,
-    /// Extra request headers. `Referer` defaults to `base_url`.
+    /// Extra request headers. `Referer` defaults to `base_url` with a final "/".
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
 
