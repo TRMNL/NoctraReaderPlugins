@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "asurascans"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "noctra-plugin-sdk",
 ]
