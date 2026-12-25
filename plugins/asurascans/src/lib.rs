@@ -4,6 +4,10 @@
 //! * `/browse?page=N[&search=Q]` lists `div.series-card` items.
 //! * `/comics/<slug>-<id>` is a series page with chapter links
 //!   `/comics/<slug>-<id>/chapter/<n>`.
+//!   The site replaces every `<id>` from time to time. Old addresses redirect, but
+//!   the page then links to chapters under the new `<id>`, so series are compared
+//!   without it (see `same_series`) and chapter keys keep the `<id>` of the series
+//!   key, which is what the app has saved reading progress under.
 //! * Chapter pages reference full-size images on `cdn.asurascans.com`.
 //!
 //! Series and chapter pages are behind Cloudflare. The host reports the
@@ -49,22 +53,28 @@ impl Source for AsuraScans {
     }
 
     fn details(&self, key: &str) -> Result<MangaDetails> {
-        let doc = http::get(absolute_url(BASE, key)).header("Referer", BASE).html()?;
-        parse_details(&doc, key)
+        parse_details(&fetch_series(key)?.html(), key)
     }
 
     fn chapters(&self, key: &str) -> Result<Vec<ChapterEntry>> {
-        let res = http::get(absolute_url(BASE, key)).header("Referer", BASE).send()?;
-        parse_chapters(res.text(), key, noctra_plugin_sdk::now())
+        parse_chapters(fetch_series(key)?.text(), key, noctra_plugin_sdk::now())
     }
 
     fn pages(&self, chapter_key: &str) -> Result<Vec<PageEntry>> {
-        let res = http::get(absolute_url(BASE, chapter_key)).header("Referer", BASE).send()?;
-        let pages = parse_pages(res.text());
-        if pages.is_empty() {
-            return Err(PluginError::parse("no page images found on chapter page"));
+        let first = fetch(chapter_key).map(|res| parse_pages(res.text()));
+        match &first {
+            Ok(pages) if !pages.is_empty() => return first,
+            Ok(_) | Err(PluginError::Http { status: Some(_), .. }) => {}
+            Err(_) => return first,
         }
-        Ok(pages)
+        // The address may be out of date: look up the chapter's current one.
+        if let Some(path) = current_chapter_path(chapter_key)?.filter(|path| path != chapter_key) {
+            let pages = parse_pages(fetch(&path)?.text());
+            if !pages.is_empty() {
+                return Ok(pages);
+            }
+        }
+        first.and(Err(PluginError::parse("no page images found on chapter page")))
     }
 }
 
@@ -76,6 +86,42 @@ impl AsuraScans {
 }
 
 export_source!(AsuraScans);
+
+fn fetch(path: &str) -> Result<http::Response> {
+    http::get(absolute_url(BASE, path)).header("Referer", BASE).send()
+}
+
+/// Loads a series page. If its address is out of date and no longer redirects,
+/// the address without the `<id>` leads to the current one.
+fn fetch_series(key: &str) -> Result<http::Response> {
+    match fetch(key) {
+        Err(PluginError::Http { status: Some(_), .. }) if without_id(key) != key => fetch(without_id(key)),
+        res => res,
+    }
+}
+
+/// Where the site has a chapter now, read from its series page.
+fn current_chapter_path(chapter_key: &str) -> Result<Option<String>> {
+    let Some((series, _)) = chapter_key.split_once("/chapter/") else { return Ok(None) };
+    let chapters = parse_chapters(fetch_series(series)?.text(), series, 0)?;
+    let url = chapters.into_iter().find(|c| c.key == chapter_key).and_then(|c| c.url);
+    Ok(url.map(|u| u.strip_prefix(BASE).unwrap_or(&u).to_owned()))
+}
+
+/// `/comics/pastor-a2cee785` without the `-a2cee785` the site changes over time.
+fn without_id(series: &str) -> &str {
+    let series = series.trim_end_matches('/');
+    match series.rsplit_once('-') {
+        Some((name, id)) if id.len() == 8 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) => name,
+        _ => series,
+    }
+}
+
+/// True if two series paths differ at most in their `<id>`.
+fn same_series(a: &str, b: &str) -> bool {
+    let (a, b) = (a.trim_end_matches('/'), b.trim_end_matches('/'));
+    a == b || without_id(a) == without_id(b) || without_id(a) == b || a == without_id(b)
+}
 
 pub fn parse_listing(body: &str, page: u32) -> Result<MangaPage> {
     let doc = Html::parse_document(body);
@@ -168,7 +214,7 @@ pub fn parse_chapters(body: &str, key: &str, now: i64) -> Result<Vec<ChapterEntr
     // Other links to a chapter ("First Chapter" buttons) have no "Chapter …" label.
     for a in doc.select_all(r#"a[href*="/chapter/"]"#)? {
         let Some(href) = a.attr("href") else { continue };
-        let Some(entry) = set.add(href.strip_prefix(BASE).unwrap_or(href)) else { continue };
+        let Some(entry) = set.add(href) else { continue };
         let row = ChapterRow::read(a, now)?;
         if entry.title.is_none() {
             entry.title = row.title();
@@ -180,11 +226,10 @@ pub fn parse_chapters(body: &str, key: &str, now: i64) -> Result<Vec<ChapterEntr
 
     // Pass 2: every chapter href in the raw markup, in case some anchors sit
     // where the parser does not expose them (see `links_to_page`).
-    let needle = format!("href=\"{}", set.prefix);
-    for (i, _) in body.match_indices(&needle) {
-        let start = i + "href=\"".len();
-        if let Some(len) = body[start..].find('"') {
-            set.add(&body[start..start + len]);
+    for (i, start) in body.match_indices("href=\"") {
+        let href = &body[i + start.len()..];
+        if let Some(len) = href.find('"') {
+            set.add(&href[..len]);
         }
     }
 
@@ -258,44 +303,43 @@ fn parse_month_day_year(label: &str) -> Option<i64> {
     Some((era * 146_097 + doe - 719_468) * 86_400)
 }
 
-/// Chapters keyed by path, in first-seen order.
+/// Chapters of one series by key, in first-seen order.
 struct ChapterSet {
-    prefix: String,
+    series_key: String,
     order: Vec<String>,
-    by_path: HashMap<String, ChapterEntry>,
+    by_key: HashMap<String, ChapterEntry>,
 }
 
 impl ChapterSet {
     fn new(series_key: &str) -> Self {
-        Self {
-            prefix: format!("{}/chapter/", series_key.trim_end_matches('/')),
-            order: Vec::new(),
-            by_path: HashMap::new(),
-        }
+        Self { series_key: series_key.trim_end_matches('/').to_owned(), order: Vec::new(), by_key: HashMap::new() }
     }
 
-    /// Adds `path` if it is a chapter of this series; returns the entry to enrich.
-    /// Query strings and fragments (`#resume`) are not part of the key.
-    fn add(&mut self, path: &str) -> Option<&mut ChapterEntry> {
+    /// Adds the chapter `href` points to if it is one of this series; returns the
+    /// entry to enrich. Query strings and fragments (`#resume`) are not part of the key.
+    fn add(&mut self, href: &str) -> Option<&mut ChapterEntry> {
+        let path = href.strip_prefix(BASE).unwrap_or(href);
         let path = path.split(['#', '?']).next().unwrap_or(path);
-        if !path.starts_with(&self.prefix) || path.len() == self.prefix.len() {
+        let (series, chapter) = path.split_once("/chapter/")?;
+        if chapter.is_empty() || !same_series(series, &self.series_key) {
             return None;
         }
-        if !self.by_path.contains_key(path) {
-            self.order.push(path.to_owned());
+        let key = format!("{}/chapter/{chapter}", self.series_key);
+        if !self.by_key.contains_key(&key) {
+            self.order.push(key.clone());
             let entry = ChapterEntry {
-                key: path.to_owned(),
+                key: key.clone(),
                 number: parse_chapter_number(path),
                 url: Some(absolute_url(BASE, path)),
                 ..Default::default()
             };
-            self.by_path.insert(path.to_owned(), entry);
+            self.by_key.insert(key.clone(), entry);
         }
-        self.by_path.get_mut(path)
+        self.by_key.get_mut(&key)
     }
 
     fn into_newest_first(mut self) -> Vec<ChapterEntry> {
-        let mut chapters: Vec<ChapterEntry> = self.order.iter().filter_map(|k| self.by_path.remove(k)).collect();
+        let mut chapters: Vec<ChapterEntry> = self.order.iter().filter_map(|k| self.by_key.remove(k)).collect();
         chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
         chapters
     }
@@ -447,6 +491,24 @@ mod tests {
         assert_eq!(ch[1].title.as_deref(), Some("Chapter 0: Prologue"));
         assert_eq!(ch[1].key, "/comics/orv-a2cee785/chapter/0");
         assert_eq!(ch[1].uploaded_at, Some(1_671_580_800), "2022-12-21T00:00:00Z");
+    }
+
+    #[test]
+    fn chapters_after_the_site_changed_its_ids() {
+        // The saved key has the old id; the page the site redirects to has the new one.
+        let ch = parse_chapters(SERIES, "/comics/pastor-0f1e2d3c", 0).unwrap();
+        assert_eq!(ch.len(), 2, "other series still excluded");
+        assert_eq!(ch[0].key, "/comics/pastor-0f1e2d3c/chapter/2", "keys stay the same, so progress is kept");
+        assert_eq!(ch[0].url.as_deref(), Some("https://asurascans.com/comics/pastor-a2cee785/chapter/2"));
+        assert_eq!(parse_chapters(SERIES, "/comics/pastor", 0).unwrap().len(), 2, "a key without an id");
+    }
+
+    #[test]
+    fn series_ids() {
+        assert_eq!(without_id("/comics/pastor-a2cee785"), "/comics/pastor");
+        assert_eq!(without_id("/comics/the-former-pastor"), "/comics/the-former-pastor");
+        assert!(same_series("/comics/solo-leveling-a2cee785", "/comics/solo-leveling"));
+        assert!(!same_series("/comics/pastor-2-a2cee785", "/comics/pastor-a2cee785"));
     }
 
     #[test]
