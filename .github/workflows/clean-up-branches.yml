@@ -1,0 +1,61 @@
+name: Clean up branches
+
+# Deletes the leftover branches listed below, and nothing else. Run it by hand from the
+# Actions tab. A branch is skipped if it has new commits since the list was made
+# (2026-12-25) or has an open pull request, so running it twice is harmless.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: clean-up-branches
+
+jobs:
+  delete:
+    name: Delete leftover branches
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Branch, then the last commit it must still be at. To restore one:
+          # git push origin <commit>:refs/heads/<branch>
+          BRANCHES: |
+            claude/project-thread-2unkx6 f2d9f869873f35100985c775073e82fd8f6c8c9f
+            claude/project-thread-p9po48 4876d60e20384cabc736536ff8e6679470f3b3e7
+            claude/project-thread-qi6xrr 22244150aa4417895c63dda70ac5f8bcf7514d35
+            claude/project-thread-qowh1l dac285c7d00713a61594649dc3296d4fdf550626
+            claude/project-thread-s5dy76 24e2c75fb6644c63a3f38cfc6a54074a41513f2a
+            claude/project-thread-t1do34 caa403d07143ac2af0f53a778a74e6afddcd6863
+            claude/project-thread-u1of7a 2df1fc8cccd5af0a18a15be21f60307dfd8fd9bd
+            claude/project-thread-xf5s9l 1fabb2581aef0ee67c8618fc1fe25545b5a1a8c9
+            claude/remove-comix-1797513020 abfc62dceaf2f79ca57e64a284b072d6bf5e6d82
+        run: |
+          set -euo pipefail
+          open=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '.[] | .head.ref, .base.ref')
+          heads=$(git ls-remote --heads origin)
+          failed=0
+          say() { echo "$1"; echo "- $1" >> "$GITHUB_STEP_SUMMARY"; }
+          while read -r branch commit; do
+            [ -n "$branch" ] || continue
+            now=$(awk -v ref="refs/heads/$branch" '$2 == ref { print $1 }' <<< "$heads")
+            if [ -z "$now" ]; then
+              say "Already gone: $branch"
+            elif [ "$now" != "$commit" ]; then
+              say "Kept, it has new commits: $branch"
+            elif grep -qxF -- "$branch" <<< "$open"; then
+              say "Kept, it has an open pull request: $branch"
+            elif git push --quiet --force-with-lease="refs/heads/$branch:$commit" \
+                origin ":refs/heads/$branch" < /dev/null; then
+              say "Deleted: $branch ($commit)"
+            else
+              say "Could not delete: $branch"
+              failed=1
+            fi
+          done <<< "$BRANCHES"
+          exit "$failed"
