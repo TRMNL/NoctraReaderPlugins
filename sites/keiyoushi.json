@@ -1,0 +1,1659 @@
+{
+ "sites": {
+  "eu.kanade.tachiyomi.extension.all.mangacrazy": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.all.seraphicdeviltry": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.arabtaku": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.ar.arbxcomix": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.arhentai": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "title"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.detectiveconanar": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.empirewebtoon": {
+   "options": {
+    "list": "ajax",
+    "manga_path": "webtoon"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.hizomanga": {
+   "options": {
+    "description_selector": ".manga-excerpt .excerpt-content:not(:empty)",
+    "list": "ajax",
+    "manga_path": "serie",
+    "status_selector": ".manga-status",
+    "title_selector": "div.manga-title > h2"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.lonertranslations": {
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.ar.manga3asq": {
+   "options": {
+    "archive_link_selector": "div.post-title a:not([target])",
+    "chapter_date_selector": "span.chapter-release-date .timediff",
+    "chapter_mode": "MangaAjaxPaginated",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.mangalek": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_only": "false"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.mangalink": {
+   "options": {
+    "chapter_mode": "MangaPage",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.mangalionz": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.mangaspark": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "page_selector": "div.wp-manga-chapter-img img, div.reading-content img"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.mangastarz": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.manhatok": {
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.ar.murim": {
+   "options": {
+    "supports_latest": "false"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.ar.nijitranslations": {
+   "options": {
+    "chapter_mode": "AdminAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.ar.xsanomanga": {
+   "options": {
+    "details_selector": "main",
+    "genre_selector": "dl a[rel=tag]",
+    "info_selector": "#extra-info dl",
+    "info_title_selector": "dt",
+    "info_value_selector": "dd",
+    "page_selector": "#reader div.separator",
+    "supports_latest": "false"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.cs.evilproduction": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.akazascans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.allporncomicio": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.apcomics": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.asmotoon": {
+   "options": {
+    "variant": "v2"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.asterscans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.boratscans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.cucumbermanga": {
+   "options": {
+    "ajax_template": "wp-manga/content/content-archive",
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.decadencescans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.dragontea": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "novel"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.erisscans": {
+   "options": {
+    "variant": "classic"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.erosscans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.gakamangas": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_only": "false"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.galaxydegenscans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.genztoons": {
+   "options": {
+    "variant": "v2"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.gourmetscans": {
+   "options": {
+    "ajax_template": "wp-manga/content/content-archive",
+    "genre_path": "genre",
+    "list": "ajax",
+    "manga_path": "project"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.grimscans": {
+   "options": {
+    "variant": "classic"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.hentai1io": {
+   "options": {
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.hentaideck": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.hentaidesi": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.hentaixcomic": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.hentaixyuri": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.hm2d": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.hunlightcomics": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.kaizenscan": {
+   "options": {
+    "variant": "v2"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.kaliscanorg": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.kewnscans": {
+   "options": {
+    "variant": "classic"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.kingofshojo": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.kissmangain": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "kissmanga"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.ksgroupscans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.lagoonscans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.lhtranslation": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.lilymanga": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "genre_path": "gl-genre",
+    "list": "html",
+    "manga_path": "gl"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.linkmanga": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.lovesjanescans": {
+   "options": {
+    "chapter_mode": "MangaAjaxPaginated",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.lunatoons": {
+   "options": {
+    "variant": "v2"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.manga18free": {
+   "options": {
+    "chapter_mode": "AdminAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manga18x": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangabat": {
+   "options": {
+    "legacy": "true"
+   },
+   "template": "mangabox"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangaeclipse": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangaforfreecom": {
+   "options": {
+    "chapter_mode": "MangaAjaxPaginated",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangafoxfun": {
+   "options": {
+    "source": "mf01"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangafree": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangagg": {
+   "options": {
+    "chapter_mode": "MangaAjaxPaginated",
+    "list": "ajax",
+    "manga_path": "comic"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangahereonl": {
+   "options": {
+    "source": "mh01"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangahubio": {
+   "options": {
+    "source": "m01"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangakakalot": {
+   "template": "mangabox"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangakakalotfun": {
+   "options": {
+    "source": "mn01"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangamaniacs": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manganel": {
+   "options": {
+    "source": "mn05"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.manganelo": {
+   "template": "mangabox"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangaonlinefun": {
+   "options": {
+    "source": "m02"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangaowlio": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "read-1"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangapandaonl": {
+   "options": {
+    "source": "mr02"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangaparktv": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangareadersite": {
+   "options": {
+    "source": "mr01"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangareadorg": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangasushi": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangatoday": {
+   "options": {
+    "source": "m03"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.mangatrend": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhuahot": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwa18today": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwa68": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_only": "false"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwacomics": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "manhwa"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwaden": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html",
+    "manga_only": "false"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwahubto": {
+   "options": {
+    "genre_path": "genre",
+    "list": "ajax",
+    "manga_path": "manhwa"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwareads": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwatoon": {
+   "options": {
+    "archive_link_selector": "h3 a",
+    "archive_selector": "article.ember-card",
+    "artist_selector": ".mt-creators a[href*=/manhwa-artist/]",
+    "author_selector": ".mt-creators a[href*=/manhwa-author/]",
+    "chapter_mode": "MangaAjax",
+    "genre_path": "manhwa-genre",
+    "genre_selector": ".mt-detail-genres a",
+    "list": "ajax",
+    "manga_path": "manhwa",
+    "status_selector": ".mt-information dt:containsOwn(Status) + dd",
+    "thumbnail_selector": ".mt-detail-cover img",
+    "title_selector": ".mt-detail-info h1"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.manhwatop": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_only": "false"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.meitoon": {
+   "options": {
+    "popular_selector": ".series-splide .splide__slide:not(.splide__slide--clone)",
+    "variant": "classic"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.mistscans": {
+   "options": {
+    "variant": "v2"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.murimscan": {
+   "options": {
+    "description_selector": ".entry-content",
+    "details_selector": "main",
+    "genre_selector": "h1.entry-title + div > span:first-child, h1.entry-title ~ div a[rel=tag]",
+    "page_selector": ".chapter-raw-content:not(.chapter-raw-content ~ .chapter-raw-content)",
+    "status_selector": "h1.entry-title + div > span:nth-child(3)",
+    "supports_latest": "false"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.en.novatoon": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.nyanukafe": {
+   "options": {
+    "popular_selector": ".series-splide .splide__slide:not(.splide__slide--clone)",
+    "variant": "classic"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.octopusmanga": {
+   "options": {
+    "ajax_template": "wp-manga/content/content-archive",
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.onemangaco": {
+   "options": {
+    "source": "mn03"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.onemangainfo": {
+   "options": {
+    "source": "mn02"
+   },
+   "template": "mangahub"
+  },
+  "eu.kanade.tachiyomi.extension.en.orchisasia": {
+   "options": {
+    "list": "ajax",
+    "manga_path": "comic"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.paritehaber": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.petrotechsociety": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.pornhwaz": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.rackus": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.ravenscans": {
+   "options": {
+    "manga_path": "manga"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.rosesquadscans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.s2manga": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.setsuscans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "status_selector": "div.summary-heading:contains(status) + div.summary-content"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.sirenscans": {
+   "options": {
+    "variant": "v2"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.sleepytranslations": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.timelesstoons": {
+   "options": {
+    "variant": "v2"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.toongod": {
+   "options": {
+    "list": "html",
+    "manga_path": "webtoons"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.toonizy": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "webtoon",
+    "title_selector": ".post-content h3"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.topmanhua": {
+   "options": {
+    "chapter_mode": "MangaAjaxPaginated",
+    "list": "ajax",
+    "manga_only": "false",
+    "manga_path": "series"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.tritiniascans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.violetscans": {
+   "options": {
+    "chapter_selector": "#chapterlist li:not(:has(svg))",
+    "list_selector": ".utao .uta .imgu, .listupd .bs .bsx:not(:has(.novelabel)), .listo .bs .bsx:not(:has(.novelabel))",
+    "manga_path": "comics"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.wearehunger": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.webtoonxyz": {
+   "options": {
+    "genre_path": "webtoon-genre",
+    "list": "ajax",
+    "manga_path": "read"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.wildtoon": {
+   "options": {
+    "manga_path": "webtoon"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.en.writerscans": {
+   "options": {
+    "popular_selector": "div:contains(Trending) + div .group.overflow-hidden",
+    "variant": "classic"
+   },
+   "template": "keyoapp"
+  },
+  "eu.kanade.tachiyomi.extension.en.yakshacomics": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.en.yaoiscan": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.apollcomics": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.asialotus": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.begatranslation": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "series"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.bokugentranslation": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.bymichiscan": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.cerberusseries": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.darkroomfansub": {
+   "options": {
+    "description_selector": "#synopsis",
+    "details_selector": "#main",
+    "genre_selector": "a[rel=tag]",
+    "info_selector": "#extra-info > dl",
+    "info_title_selector": "dt",
+    "info_value_selector": "dd",
+    "page_selector": "article#reader div.separator",
+    "supports_latest": "false"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.es.datgarscanlation": {
+   "options": {
+    "chapter_feed": "new",
+    "supports_latest": "false"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.es.hadesnofansub": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "tmo",
+    "status_selector": "div.summary_content > div.post-content div.post-content_item:has(div.summary-heading:contains(Status)) div.summary-content"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.houseofotakus": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.inmortalscan": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "chapter_selector": "li.wp-manga-chapter:not(.premium-block)",
+    "description_selector": "div.scanim-series-description p:not(.scanim-seo-info p)",
+    "genre_selector": "a[href*='manga-genre']",
+    "list": "ajax",
+    "manga_path": "mg",
+    "status_selector": "span.scanim-series-status",
+    "thumbnail_selector": "div.scanim-series-cover img",
+    "title_selector": "h1"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.inventariooculto": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.kazokuden": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.manhwalatino": {
+   "options": {
+    "chapter_link_selector": "div.mini-letters > a",
+    "description_selector": "div.post-content_item:contains(Resumen) div.summary-container",
+    "list": "html",
+    "page_selector": "div.page-break img.wp-manga-chapter-img",
+    "status_selector": "div.post-content_item:contains(Estado del comic) > div.summary-content"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.marmota": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "comic"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.monopolyscan": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.mundomanhwa": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.nekoscans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.ragnarokscanlation": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "series"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.rakuentranslations": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.richtoscan": {
+   "options": {
+    "chapter_selector": "li.wp-manga-chapter:not(.premium-block)",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.toones": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.uchuujinprojects": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.undertranslations": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.es.vermanhwas": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.es.yurionline": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.fr.hentaizone": {
+   "options": {
+    "list": "ajax",
+    "manga_path": "tous-les-mangas"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.fr.lelmanga": {
+   "options": {
+    "artist_selector": ".imptdt:contains(Artiste) i",
+    "author_selector": ".imptdt:contains(Auteur) i"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.fr.mabrute": {
+   "options": {
+    "archive_link_selector": ".mo2-release-title",
+    "archive_selector": ".mo2-archive-card",
+    "artist_selector": ".mo2-hd-chip:has(.mo2-hd-chip-label:contains(Artiste)) strong",
+    "author_selector": ".mo2-hd-chip:has(.mo2-hd-chip-label:contains(Auteur)) strong",
+    "genre_selector": ".mo2-hd-genres a",
+    "list": "ajax",
+    "search_selector": ".mo2-archive-card",
+    "status_selector": ".mo2-hd-status",
+    "thumbnail_selector": ".mo2-hd-cover img"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.fr.mangascantrad": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.fr.pantheonscan": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.fr.toonfr": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "webtoon",
+    "status_selector": "div.summary-heading:contains(Statut) + div.summary-content",
+    "title_selector": ".post-content h3"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.id.aarlas": {
+   "options": {
+    "chapter_updated_date": "true"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.id.dojingnet": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.doujinku": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.kanzenin": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.klikmanga": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "manga_path": "daftar-komik"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.id.komikdewasa": {
+   "options": {
+    "manga_path": "komik"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.komikdewasaart": {
+   "options": {
+    "manga_path": "komik"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.komikmu": {
+   "options": {
+    "manga_path": "komik"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.komiktap": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.kuromanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.mangasusu": {
+   "options": {
+    "manga_path": "komik"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.manhwalandbaby": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.manhwalistid": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.mihentai": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.ngomik": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.noromax": {
+   "options": {
+    "page_selector": "div#readerarea img:not(noscript img)"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.rosyscans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.sasangeyou": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.id.shiyurasub": {
+   "options": {
+    "description_selector": "#synopsis ~ p",
+    "filters": "true",
+    "supports_latest": "false"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.it.animeshinigami": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.it.shinobiscans": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.it.walpurgisscan": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.ja.kmansin09": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.arthurscan": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.blackparadise": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.borutoexplorer": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.cafecomyaoi": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.covenscan": {
+   "options": {
+    "author_selector": "div.post-content_item:contains(Author) > div.summary-content",
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.duoscans": {
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.pt.euphoriascan": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "status_selector": "div.summary-heading:contains(Status) + div.summary-content"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.fleurblanche": {
+   "options": {
+    "archive_link_selector": ".post-title a:not(:has(.manga-title-badges))",
+    "chapter_mode": "MangaAjax",
+    "description_selector": "div.manga-summary",
+    "list": "ajax",
+    "status_selector": "div.post-content_item:contains(Status) > div.summary-content"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.flowermanga": {
+   "options": {
+    "chapter_date_selector": ".chapter-release-date .timediff",
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.hentaiteca": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.hotcabaretscan": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.inkapk": {
+   "options": {
+    "artist_selector": ".lbl:contains(Arte) + span",
+    "author_selector": ".lbl:contains(Autor) + span",
+    "chapter_mode": "MangaAjax",
+    "description_selector": ".ink-det-desc",
+    "genre_path": "obras-genre",
+    "genre_selector": ".ink-det-genres .ink-genre-pill",
+    "list": "ajax",
+    "manga_path": "obras",
+    "status_selector": ".lbl:contains(Status) + span",
+    "thumbnail_selector": ".ink-det-cover img",
+    "title_selector": ".ink-det-title"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.kamisamaexplorer": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.ler999": {
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.pt.mangalivreto": {
+   "options": {
+    "chapter_date_selector": ".chapter-date",
+    "chapter_selector": ".listing-chapters-wrap .chapter-box",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.minitwoscan": {
+   "options": {
+    "chapter_mode": "AdminAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.mrtenzus": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.nebulosascan": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.ninjascan": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.nocturnesummer": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html",
+    "status_selector": "div.post-content_item:contains(Estado) > div.summary-content"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.pinkseaunicorn": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.portalyaoi": {
+   "options": {
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.tankouhentai": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.temakimangas": {
+   "options": {
+    "details_selector": "header",
+    "genre_selector": "dt:contains(Genre) + dd a",
+    "page_selector": "#reader div.separator",
+    "popular_selector": "#PopularPosts2 article",
+    "popular_title_selector": "h3",
+    "popular_url_selector": "h3 a",
+    "status_selector": "[data-status]",
+    "thumbnail_selector": ".thumb"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.pt.tiamanhwa": {
+   "options": {
+    "genre_path": "tag-manhwa",
+    "list": "html",
+    "manga_path": "manhwa"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.pt.tsundokutraducoes": {
+   "options": {
+    "list_selector": ".utao .uta .imgu, .listupd .bs .bsx:not(:has(span.novelabel)), .listo .bs .bsx:not(:has(span.novelabel))"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.pt.yaoifanclub": {
+   "options": {
+    "archive_selector": "div.page-item-detail.manga",
+    "genre_path": "obra-genre",
+    "list": "html",
+    "manga_path": "obra"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.th.cat300": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.th.doujin69": {
+   "options": {
+    "manga_path": "doujin"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.doujinlc": {
+   "options": {
+    "list": "ajax",
+    "manga_only": "false",
+    "manga_path": "doujin",
+    "page_selector": ".reading-content img:not(a[href*=comicgo] img)"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.th.doujinmoon": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.doujinxh": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "genre_path": "doujin-genre",
+    "list": "ajax",
+    "manga_path": "doujin"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.th.doujinza": {
+   "options": {
+    "genre_path": "doujin-genre",
+    "list": "ajax",
+    "manga_path": "doujin"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.th.ecchidoujin": {
+   "options": {
+    "manga_path": "doujin"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.finmanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.goddoujin": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.godhman": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.gomanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.inumanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.mangalc": {
+   "options": {
+    "list": "ajax",
+    "manga_only": "false",
+    "page_selector": ".reading-content img:not(a[href*=comicgo] img)"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.th.manganeko": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.mangastep": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.mangasuper": {
+   "options": {
+    "list": "html",
+    "status_selector": "div.summary-heading:contains(Status) + div"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.th.ntrmanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.one08read": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.one668manga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.reapertrans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.singmanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.slowmanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.sodsaime": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.speedmanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.tanukimanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.thaimanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.toomtammanga": {
+   "options": {
+    "artist_selector": ".imptdt:contains(\u0e28\u0e34\u0e25\u0e1b\u0e34\u0e19) i",
+    "author_selector": ".imptdt:contains(\u0e1c\u0e39\u0e49\u0e40\u0e02\u0e35\u0e22\u0e19) i"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.toonhunter": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.th.upmanga": {
+   "options": {
+    "artist_selector": ".infotable tr:contains(\u0e1c\u0e39\u0e49\u0e40\u0e02\u0e35\u0e22\u0e19) td:last-child"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.amangaplanet": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.anikiga": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.arcurafansub": {
+   "options": {
+    "manga_path": "seri"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.diamondfansub": {
+   "options": {
+    "author_selector": ".manga-authors",
+    "chapter_date_selector": ".chapter-release-date .timediff",
+    "chapter_mode": "MangaAjax",
+    "description_selector": ".manga-info",
+    "list": "ajax",
+    "manga_path": "seri"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.gaiatoon": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.kuroimanga": {
+   "options": {
+    "chapter_link_selector": "a:not(:has(img))",
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.mangakusu": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.mangawow": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.mindafansub": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.moondaisyscans": {
+   "options": {
+    "list_selector": ".listupd .bs .bsx:not(:has(.novelabel))"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.nirvanamanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.niverafansub": {
+   "options": {
+    "chapter_link_selector": "li > a",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.opiatoon": {
+   "options": {
+    "chapter_link_selector": "li > a",
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.outcatsscans": {
+   "options": {
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.patimanga": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.ruyamanga": {
+   "options": {
+    "list": "ajax",
+    "manga_only": "false"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.sereinscan": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.shadowceviri": {
+   "options": {
+    "chapter_category": "Chapter",
+    "details_selector": "#main",
+    "page_selector": "div.separator",
+    "popular_selector": ".PopularPosts article",
+    "popular_title_selector": ".post-title a",
+    "popular_url_selector": ".item-thumbnail > a"
+   },
+   "template": "zeistmanga"
+  },
+  "eu.kanade.tachiyomi.extension.tr.shijiescans": {
+   "options": {
+    "manga_path": "seri"
+   },
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.tr.tarotscans": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.tonizutoon": {
+   "options": {
+    "author_selector": ".summary-heading:contains(Yazar) ~ .summary-content",
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "status_selector": ".summary-heading:contains(Durum) ~ .summary-content",
+    "title_selector": "#manga-title"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.tortugaceviri": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.turkcemanga": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.turkcemangaoku": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax",
+    "status_selector": "div.summary-heading:contains(Durumu) + div.summary-content"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.webtoonhatti": {
+   "options": {
+    "list": "html",
+    "manga_path": "webtoon",
+    "page_selector": "div.page-break:not([style*=display:]):not([style*=visibility:])"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.webtoonia": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.yaoimangaoku": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.tr.zenithscans": {
+   "template": "mangathemesia"
+  },
+  "eu.kanade.tachiyomi.extension.vi.nettruyenx": {
+   "options": {
+    "chapter_api": "true",
+    "manga_path": "truyen-tranh",
+    "popular_path": "truyen-tranh-hot",
+    "sort": "nettruyen"
+   },
+   "template": "wpcomics"
+  },
+  "eu.kanade.tachiyomi.extension.vi.nhattruyen": {
+   "options": {
+    "chapter_api": "true",
+    "manga_path": "truyen-tranh",
+    "popular_path": "truyen-tranh-hot",
+    "sort": "nettruyen"
+   },
+   "template": "wpcomics"
+  },
+  "eu.kanade.tachiyomi.extension.vi.roadsteam": {
+   "options": {
+    "chapter_mode": "MangaAjax",
+    "list": "html"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.vi.ruahapchanhday": {
+   "options": {
+    "list": "ajax"
+   },
+   "template": "madara"
+  },
+  "eu.kanade.tachiyomi.extension.vi.truyentranhdammy": {
+   "options": {
+    "chapter_mode": "AdminAjax",
+    "list": "ajax"
+   },
+   "template": "madara"
+  }
+ }
+}
